@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light">
+  <title>EddyTac: A Thin, Low-Cost Six-Axis Tactile Sensor</title>
+  <meta name="description" content="EddyTac is a thin tactile sensor for robot fingertips, designed to measure all three forces and all three moments at a contact.">
+  <style>
+    :root {
+      --ink: #1d1d1f;
+      --muted: #62626a;
+      --line: #e4e2de;
+      --copper: #b4623a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: clamp(48px, 10vh, 104px) 24px 56px;
+    }
+
+    header { text-align: center; }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.75rem, 8vw, 4.25rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    h1 span { color: var(--copper); }
+
+    .tagline {
+      margin: 14px 0 0;
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      color: var(--muted);
+    }
+
+    .authors {
+      margin: 30px 0 0;
+      font-size: 1.05rem;
+    }
+
+    .authors sup { color: var(--muted); }
+
+    .affiliation {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    figure { margin: clamp(36px, 7vh, 60px) 0 0; }
+
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .summary {
+      max-width: 620px;
+      margin: clamp(36px, 7vh, 56px) auto 0;
+      font-size: 1.12rem;
+      text-align: center;
+    }
+
+    .specs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 40px 0 0;
+      padding: 26px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .specs div + div { border-left: 1px solid var(--line); }
+
+    .specs dt {
+      font-size: clamp(1.45rem, 4vw, 1.9rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .specs dd {
+      margin: 4px 8px 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status {
+      margin: 40px 0 0;
+      text-align: center;
+    }
+
+    .status h2 {
+      margin: 0;
+      font-size: clamp(1.45rem, 4vw, 1.9rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--copper);
+    }
+
+    .status p {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .specs { grid-template-columns: 1fr; padding: 6px 0; }
+      .specs div { padding: 16px 0; }
+      .specs div + div { border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Eddy<span>Tac</span></h1>
+      <p class="tagline">A thin, low-cost six-axis tactile sensor</p>
+      <p class="authors">Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III</p>
+      <p class="affiliation">Stanford University &nbsp;·&nbsp; <sup>*</sup>Equal contribution</p>
+    </header>
+
+    <figure>
+      <img src="assets/sensor-side.png" width="1600" height="424" alt="Side view of the EddyTac sensor mounted on a red gripper finger, labeled 3.1 mm thick.">
+      <figcaption>The built sensor on a gripper finger, seen from the side.</figcaption>
+    </figure>
+
+
+    <p class="summary">EddyTac is a flat tactile sensor for robot fingertips. It is designed to measure all three forces and all three moments at a contact while staying thin enough to mount on a gripper finger.</p>
+
+    <dl class="specs">
+      <div><dt>6 axes</dt><dd>three forces and three moments</dd></div>
+      <div><dt>3.1 mm</dt><dd>thick, including the board</dd></div>
+      <div><dt>25.8 × 36.6 mm</dt><dd>board size</dd></div>
+    </dl>
+
+    <section class="status">
+      <h2>Coming soon</h2>
+      <p>The paper, code, and hardware files will be posted here.</p>
+    </section>
+  </main>
+</body>
+</html>
