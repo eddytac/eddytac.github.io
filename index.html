@@ -1,167 +1,255 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <meta name="color-scheme" content="light">
-  <title>EddyTac: A Thin, Low-Cost Six-Axis Tactile Sensor</title>
-  <meta name="description" content="EddyTac is a thin tactile sensor for robot fingertips, designed to measure all three forces and all three moments at a contact.">
-  <style>
-    :root {
-      --ink: #1d1d1f;
-      --muted: #62626a;
-      --line: #e4e2de;
-      --copper: #b4623a;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #fff;
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    main {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: clamp(48px, 10vh, 104px) 24px 56px;
-    }
-
-    header { text-align: center; }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2.75rem, 8vw, 4.25rem);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.05;
-    }
-
-    h1 span { color: var(--copper); }
-
-    .tagline {
-      margin: 14px 0 0;
-      font-size: clamp(1.15rem, 3vw, 1.45rem);
-      color: var(--muted);
-    }
-
-    .authors {
-      margin: 30px 0 0;
-      font-size: 1.05rem;
-    }
-
-    .authors sup { color: var(--muted); }
-
-    .affiliation {
-      margin: 4px 0 0;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-
-    figure { margin: clamp(36px, 7vh, 60px) 0 0; }
-
-    figure img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    figcaption {
-      margin-top: 10px;
-      text-align: center;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .summary {
-      max-width: 620px;
-      margin: clamp(36px, 7vh, 56px) auto 0;
-      font-size: 1.12rem;
-      text-align: center;
-    }
-
-    .specs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      margin: 40px 0 0;
-      padding: 26px 0;
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      text-align: center;
-    }
-
-    .specs div + div { border-left: 1px solid var(--line); }
-
-    .specs dt {
-      font-size: clamp(1.45rem, 4vw, 1.9rem);
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-
-    .specs dd {
-      margin: 4px 8px 0;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .status {
-      margin: 40px 0 0;
-      text-align: center;
-    }
-
-    .status h2 {
-      margin: 0;
-      font-size: clamp(1.45rem, 4vw, 1.9rem);
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      color: var(--copper);
-    }
-
-    .status p {
-      margin: 6px 0 0;
-      color: var(--muted);
-    }
-
-    @media (max-width: 560px) {
-      .specs { grid-template-columns: 1fr; padding: 6px 0; }
-      .specs div { padding: 16px 0; }
-      .specs div + div { border-left: 0; border-top: 1px solid var(--line); }
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <h1>Eddy<span>Tac</span></h1>
-      <p class="tagline">A thin, low-cost six-axis tactile sensor</p>
-      <p class="authors">Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III</p>
-      <p class="affiliation">Stanford University &nbsp;·&nbsp; <sup>*</sup>Equal contribution</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#faf9f6" />
+    <title>EddyTac — Six-axis inductive tactile sensing</title>
+    <meta
+      name="description"
+      content="Explore EddyTac, a 3.1 mm six-axis tactile sensor from Stanford University. Move a simulated plate edge and watch real gripper-finger experiments."
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+    <link rel="preload" href="assets/fonts/archivoblack.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="assets/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#overview">Skip to content</a>
+    <header class="mast">
+      <div class="wrap topbar">
+        <a class="logotype" href="#overview" aria-label="EddyTac overview"><span>EDDY</span>TAC</a>
+        <nav aria-label="Page sections">
+          <a href="#principle">Principle</a>
+          <a href="#evaluation">Evaluation</a>
+          <a href="#applications">Applications</a>
+        </nav>
+      </div>
     </header>
-
-    <figure>
-      <img src="assets/sensor-side.png" width="1600" height="424" alt="Side view of the EddyTac sensor mounted on a red gripper finger, labeled 3.1 mm thick.">
-      <figcaption>The built sensor on a gripper finger, seen from the side.</figcaption>
-    </figure>
-
-
-    <p class="summary">EddyTac is a flat tactile sensor for robot fingertips. It is designed to measure all three forces and all three moments at a contact while staying thin enough to mount on a gripper finger.</p>
-
-    <dl class="specs">
-      <div><dt>6 axes</dt><dd>three forces and three moments</dd></div>
-      <div><dt>3.1 mm</dt><dd>thick, including the board</dd></div>
-      <div><dt>25.8 × 36.6 mm</dt><dd>board size</dd></div>
-    </dl>
-
-    <section class="status">
-      <h2>Coming soon</h2>
-      <p>The paper, code, and hardware files will be posted here.</p>
-    </section>
-  </main>
-</body>
+    <main>
+      <section id="overview" class="hero wrap" aria-labelledby="project-title">
+        <div class="intro">
+          <p class="eyeline"><span class="short-rule"></span>Stanford University</p>
+          <h1 id="project-title" class="logotype"><span>EDDY</span>TAC</h1>
+          <p class="tagline">
+            A thin six-axis inductive<br class="wide-break" />
+            tactile sensor.
+          </p>
+          <p class="lead">
+            A copper plate suspended in silicone moves over seven flat coils, letting a robot fingertip sense
+            three forces and three moments at a contact.
+          </p>
+          <div class="hero-links">
+            <a class="button dark" href="#principle">Explore the principle</a>
+            <a class="button outline" href="#evaluation"
+              ><span class="play-icon" aria-hidden="true"></span>Watch the test</a
+            >
+          </div>
+        </div>
+        <figure class="assembly" aria-label="Views of the gripper-finger sensor">
+          <div class="view-bar">
+            <span class="figure-label">Gripper-finger sensor</span>
+            <div class="view-select" aria-label="Sensor view" role="group">
+              <button type="button" data-view="layers" aria-pressed="true">Layers</button>
+              <button type="button" data-view="prototype" aria-pressed="false">Prototype</button>
+            </div>
+          </div>
+          <div class="drawing" id="layers">
+            <svg
+              viewBox="0 0 590 384"
+              role="img"
+              aria-label="Exploded sensor showing cover silicone, conductive plate, pillared silicone, and coil board from top to bottom"
+            >
+              <image href="assets/sensor-stack.webp" x="238" y="12" width="285" height="355" />
+              <g class="leaders">
+                <path
+                  d="M 142 58 H 271 L 339 51 M 155 139 H 278 L 351 142 M 150 218 H 268 L 333 215 M 121 306 H 214 L 255 296"
+                />
+                <circle cx="339" cy="51" r="2.4" />
+                <circle cx="351" cy="142" r="2.4" />
+                <circle cx="333" cy="215" r="2.4" />
+                <circle cx="255" cy="296" r="2.4" />
+              </g>
+              <g class="layer-labels">
+                <text x="30" y="63">Cover silicone</text>
+                <text x="30" y="144">Conductive plate</text>
+                <text x="30" y="223">Pillared silicone</text>
+                <text x="30" y="311">Coil board</text>
+              </g>
+            </svg>
+          </div>
+          <div class="drawing prototype" id="prototype" hidden>
+            <img
+              src="assets/gripper-prototype.webp"
+              width="1050"
+              height="974"
+              alt="The built EddyTac sensor on a gripper finger, with its copper plate visible through the silicone."
+            />
+          </div>
+        </figure>
+      </section>
+      <div class="spec-band">
+        <dl class="specs wrap">
+          <div>
+            <dt>3.1 <span>mm</span></dt>
+            <dd>Sensor stack thickness</dd>
+          </div>
+          <div>
+            <dt>25.8 <span>mm</span></dt>
+            <dd>Contact pad diameter</dd>
+          </div>
+          <div>
+            <dt>6 <span>axes</span></dt>
+            <dd>Three forces, three moments</dd>
+          </div>
+          <div>
+            <dt>150 <span>Hz</span></dt>
+            <dd>Seven-channel scan rate</dd>
+          </div>
+        </dl>
+      </div>
+      <section id="principle" class="section wrap" aria-labelledby="principle-title">
+        <div class="section-head">
+          <div>
+            <p class="eyeline"><span class="short-rule"></span>Sensing principle</p>
+            <h2 id="principle-title">How a plate edge changes inductance.</h2>
+          </div>
+          <p>
+            Slide the copper plate across one coil. At a fixed gap, moving the edge away uncovers more of the
+            coil and raises its inductance. In the sensor, differently oriented edges give each motion a
+            distinct set of coil signals.
+          </p>
+        </div>
+        <div id="principle-demo"></div>
+        <noscript
+          ><style>
+            .view-select,
+            #trial-plot {
+              display: none;
+            }
+          </style>
+          <p>Enable JavaScript to move the plate edge and inspect the simulated inductance.</p></noscript
+        >
+      </section>
+      <section id="evaluation" class="section results" aria-labelledby="evaluation-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyeline"><span class="short-rule"></span>Experimental evaluation</p>
+              <h2 id="evaluation-title">Six axes on the test bench.</h2>
+            </div>
+            <p>
+              Follow the live estimates against an ATI Gamma reference in a held-out gripper-finger trial.
+              Play or scrub the recording to see the same instant in the plots.
+            </p>
+          </div>
+          <div id="trial-player" class="media-pair">
+            <figure>
+              <div class="media-mat">
+                <video
+                  id="trial-camera"
+                  src="assets/six-axis-readout.mp4"
+                  poster="assets/six-axis-readout.jpg"
+                  width="1280"
+                  height="720"
+                  controls
+                  muted
+                  playsinline
+                  preload="metadata"
+                  aria-label="Six-axis loading test with the active axis highlighted"
+                ></video>
+              </div>
+              <figcaption>Recorded test <span>Gripper-finger sensor</span></figcaption>
+            </figure>
+            <figure>
+              <div class="media-mat graph-mat">
+                <canvas
+                  id="trial-plot"
+                  width="640"
+                  height="416"
+                  data-gif="assets/gripper-test.gif"
+                  role="img"
+                  aria-label="Synchronized six-axis plots of the EddyTac estimate and ATI reference"
+                ></canvas
+                ><noscript
+                  ><img
+                    src="assets/gripper-test.gif"
+                    width="640"
+                    height="416"
+                    alt="Animated plots of the same six-axis trial"
+                /></noscript>
+              </div>
+              <figcaption>Force and moment traces <a href="assets/gripper-test.gif">Open GIF</a></figcaption>
+            </figure>
+          </div>
+          <p class="result-note">
+            <strong>0.33–0.53% of full scale</strong> per-axis mean absolute error on the held-out session.
+            Full scale is the training load span on each axis.
+          </p>
+        </div>
+      </section>
+      <section id="applications" class="section wrap applications" aria-labelledby="applications-title">
+        <div class="section-head compact">
+          <div>
+            <p class="eyeline"><span class="short-rule"></span>Applications</p>
+            <h2 id="applications-title">Contact at the fingertip.</h2>
+          </div>
+        </div>
+        <div class="application-grid">
+          <article>
+            <div class="application-media">
+              <video
+                src="assets/handwriting.mp4"
+                poster="assets/handwriting.jpg"
+                width="1280"
+                height="720"
+                controls
+                muted
+                playsinline
+                preload="metadata"
+                aria-label="Writing the letters EddyTac on the sensor with a stylus"
+              ></video>
+            </div>
+            <h3>Tracking a stylus</h3>
+            <p>
+              A pen writes “EddyTac” on the sensor. The contact wrench gives the position of the pen on the
+              writing surface.
+            </p>
+          </article>
+          <article>
+            <div class="application-media grasp">
+              <img
+                src="assets/fingertip-grasp.svg"
+                width="600"
+                height="257"
+                loading="lazy"
+                alt="Mockup of two fingertip sensors supporting a tungsten cube against gravity"
+              />
+            </div>
+            <h3>A two-finger pinch <span class="qualifier">Mockup</span></h3>
+            <p>
+              In this planned lift, the thumb and index finger support a tungsten cube. During a steady hold,
+              their upward shear forces should add up to its weight.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap credit">
+        <div>
+          <a class="logotype" href="#overview" aria-label="EddyTac overview"><span>EDDY</span>TAC</a>
+          <p>Stanford University</p>
+        </div>
+        <div class="authors">
+          <p>Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III</p>
+          <small><sup>*</sup>Equal contribution</small>
+        </div>
+      </div>
+    </footer>
+    <script type="module" src="assets/site.js"></script>
+    <script type="module" src="assets/principle.js"></script>
+    <script type="module" src="assets/trial.js"></script>
+  </body>
 </html>
