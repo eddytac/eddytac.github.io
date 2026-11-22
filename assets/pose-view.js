@@ -90,67 +90,64 @@ function ringPoints(radius,z) {
   });
 }
 
-function makeMask(outline) {
-  const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]);
-  const x0=Math.min(...xs)-.1,y0=Math.min(...ys)-.1,scale=12;
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.ceil((Math.max(...xs)-x0+.1)*scale);
-  canvas.height=Math.ceil((Math.max(...ys)-y0+.1)*scale);
-  const ctx=canvas.getContext('2d');
-  ctx.setTransform(scale,0,0,scale,-x0*scale,-y0*scale);
-  trace(ctx,outline,true);ctx.fill();
-  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-  return (x,y)=>{
-    const i=Math.floor((x-x0)*scale),j=Math.floor((y-y0)*scale);
-    return i>=0 && j>=0 && i<canvas.width && j<canvas.height && pixels[(j*canvas.width+i)*4+3]>127;
-  };
-}
+// A streamfunction difference in amperes is the current crossing the band.
+// Half offsets avoid the identically zero exterior. One fixed interval and
+// phase are used for both geometries and throughout the six-axis domain.
+const contourInterval = .8;
 
-// Trace integral curves using midpoint steps through bilinearly interpolated
-// plate-local K vectors. Zero-weight samples never introduce a vector outside
-// the solver mask. The final canvas clips both color and paths to the CAD.
-function traceCurrents(field,inside,pitch,maxK) {
-  if(!field.length || !maxK) return [];
-  const x0=Math.min(...field.map(p=>p[0])), y0=Math.min(...field.map(p=>p[1]));
-  const nx=Math.round((Math.max(...field.map(p=>p[0]))-x0)/pitch)+1;
-  const ny=Math.round((Math.max(...field.map(p=>p[1]))-y0)/pitch)+1;
-  const cells=new Array(nx*ny);
-  for(const p of field) cells[Math.round((p[1]-y0)/pitch)*nx+Math.round((p[0]-x0)/pitch)]=p;
-  function direction(x,y) {
-    const u=(x-x0)/pitch,v=(y-y0)/pitch,i=Math.floor(u),j=Math.floor(v);
-    let fx=0,fy=0,weight=0;
-    for(let b=0;b<2;b++) for(let a=0;a<2;a++){
-      if(i+a<0 || i+a>=nx || j+b<0 || j+b>=ny) continue;
-      const p=cells[(j+b)*nx+i+a];if(!p) continue;
-      const w=(a ? u-i:1-u+i)*(b ? v-j:1-v+j);
-      fx+=p[2]*w;fy+=p[3]*w;weight+=w;
-    }
-    const mag=Math.hypot(fx,fy);
-    return weight>.55 && mag>maxK*.025 ? [fx/mag,fy/mag] : null;
-  }
-  const occupied=new Set(), key=(x,y)=>Math.round(x/.8)+','+Math.round(y/.8);
-  const lines=[], h=pitch*.4;
-  const seeds=field.map(p=>[Math.hypot(p[2],p[3]),p]).sort((a,b)=>b[0]-a[0]);
-  for(const [mag,p] of seeds) {
-    if(mag<maxK*.09 || lines.length>=13) break;
-    if(occupied.has(key(p[0],p[1]))) continue;
-    const walk=sign=>{
-      const path=[[p[0],p[1]]];
-      for(let i=0;i<240;i++){
-        const [x,y]=path.at(-1),a=direction(x,y);if(!a) break;
-        const b=direction(x+sign*a[0]*h/2,y+sign*a[1]*h/2);if(!b) break;
-        const next=[x+sign*b[0]*h,y+sign*b[1]*h];
-        if(!inside(...next) || (i>3 && occupied.has(key(...next)))) break;
-        path.push(next);
-        if(i>12 && Math.hypot(next[0]-p[0],next[1]-p[1])<h*1.1) return {points:path,closed:true};
+function currentContours(grid) {
+  const {x0,y0,nx,ny,step,values}=grid;
+  const levels=new Map();
+  for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
+    const base=y*nx+x,idx=[base,base+1,base+nx+1,base+nx];
+    const v=idx.map(i=>values[i]);
+    const first=Math.ceil(Math.min(...v)/contourInterval-.5);
+    const last=Math.floor(Math.max(...v)/contourInterval-.5);
+    for(let n=first;n<=last;n++){
+      const level=(n+.5)*contourInterval;
+      const above=v.map(a=>a>=level);
+      if(above.every(b=>b===above[0]))continue;
+      let graph=levels.get(n);
+      if(!graph){graph=new Map();levels.set(n,graph);}
+      // March the solver's zero-extended lattice at its physical node
+      // locations. The rendered paths are clipped to the plate outline.
+      function cross(c,d,vertical) {
+        if(above[c]===above[d])return null;
+        const i=idx[c],key=2*i+Number(vertical);
+        if(graph.has(key))return graph.get(key);
+        const u=(level-v[c])/(v[d]-v[c]);
+        const px=x0+step*(i%nx+(vertical?0:u));
+        const py=y0+step*(Math.floor(i/nx)+(vertical?u:0));
+        const node={p:[px,py],neighbors:[]};graph.set(key,node);return node;
       }
-      return {points:path,closed:false};
-    };
-    const forward=walk(1);
-    const points=forward.closed ? forward.points : walk(-1).points.reverse().concat(forward.points.slice(1));
-    if(points.length<13) continue;
-    for(const q of points) occupied.add(key(...q));
-    lines.push(points);
+      const es=[cross(0,1,false),cross(1,2,true),cross(3,2,false),cross(0,3,true)];
+      function join(a,b) {
+        a.neighbors.push(b);b.neighbors.push(a);
+      }
+      const cut=es.filter(Boolean);
+      if(cut.length===2)join(cut[0],cut[1]);
+      else if(cut.length===4){
+        // Asymptotic decider for a bilinear saddle (corner order CCW).
+        const saddle=(v[0]-level)*(v[2]-level)-(v[1]-level)*(v[3]-level);
+        if(saddle>=0){join(es[0],es[1]);join(es[2],es[3]);}
+        else{join(es[0],es[3]);join(es[1],es[2]);}
+      }
+    }
+  }
+  const lines=[];
+  for(const [n,graph] of levels) {
+    for(const node of graph.values()){
+      if(node.seen)continue;
+      const points=[];let curr=node,prev=null;
+      while(curr && !curr.seen){
+        curr.seen=true;points.push(curr.p);
+        const next=curr.neighbors.find(b=>b!==prev);
+        prev=curr;curr=next;
+      }
+      if(points.length>2 && points.some(p=>p[0]!==points[0][0] || p[1]!==points[0][1])){
+        lines.push({level:(n+.5)*contourInterval,points,closed:curr===node});
+      }
+    }
   }
   return lines;
 }
@@ -158,7 +155,7 @@ function traceCurrents(field,inside,pitch,maxK) {
 // A shared square-root color scale shows absolute sheet-current magnitudes for
 // the selected excitation. The field cells and flow paths remain on the
 // rigid plate even as the operator rotates the camera.
-function currentTexture(field,outline,inside,pitch,maxK,values,maxColor,change) {
+function currentTexture(field,streamfunction,outline,pitch,values,maxColor,change) {
   const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]);
   const left=Math.min(...xs)-pitch,top=Math.max(...ys)+pitch;
   const w=Math.max(...xs)+pitch-left,h=top-Math.min(...ys)+pitch;
@@ -198,18 +195,17 @@ function currentTexture(field,outline,inside,pitch,maxK,values,maxColor,change) 
     small.fillStyle=change ? diverging[Math.round(level*127)+127] : palette[Math.round(level*127)];small.fillRect(ix,iy,1,1);
   }
   ctx.drawImage(coarse,x0-pitch*1.5,y0-pitch*1.5,nx*pitch,ny*pitch);
-  const lines=change ? [] : traceCurrents(field,inside,pitch,maxK);
-  for(const points of lines) {
-    trace(ctx,points);
-    ctx.lineWidth=.20;ctx.strokeStyle='#ffffff';ctx.stroke();
-    ctx.lineWidth=.105;ctx.strokeStyle='#2b2b2b';ctx.stroke();
-    // Forward tangents indicate conventional current for this drive phase.
-    const i=Math.floor(points.length*.57);
-    const [x,y]=points[i],dx=x-points[i-1][0],dy=y-points[i-1][1],m=Math.hypot(dx,dy);
-    if(!m) continue;
-    const ux=dx/m,uy=dy/m;
-    trace(ctx,[[x+.32*ux,y+.32*uy],[x-.26*ux-.17*uy,y-.26*uy+.17*ux],[x-.26*ux+.17*uy,y-.26*uy-.17*ux]],true);
-    ctx.fillStyle='#2b2b2b';ctx.fill();
+  if(!change){
+    const lines=currentContours(streamfunction);
+    // Paths have no arbitrary seeds, termination threshold or line-count cap.
+    ctx.beginPath();
+    for(const {points,closed} of lines){
+      ctx.moveTo(...points[0]);
+      for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
+      if(closed)ctx.closePath();
+    }
+    ctx.lineWidth=.14;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
+    ctx.lineWidth=.075;ctx.strokeStyle='#263235';ctx.stroke();
   }
   return {image,left,top,w:image.width/px,h:image.height/px};
 }
@@ -308,7 +304,7 @@ function drawScene(canvas,scene,pose,camera,showCurrent) {
       ctx.save();trace(ctx,face,true);ctx.clip();
       ctx.transform((q[0]-p[0])/image.width,(q[1]-p[1])/image.width,
                     (r[0]-p[0])/image.height,(r[1]-p[1])/image.height,p[0],p[1]);
-      ctx.drawImage(image,0,0);ctx.restore();
+      ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0);ctx.restore();
       trace(ctx,face,true);ctx.strokeStyle='#745642';ctx.lineWidth=.8;ctx.stroke();
     }
   }
@@ -426,7 +422,7 @@ function install(root,model) {
   const scenes=shapes.map(({key})=>{
     const el=root.querySelector(`[data-shape="${key}"]`);
     return {key,el,canvas:el.querySelector('canvas'),readings:[...el.querySelectorAll('[data-reading]')],outline:model.plates[key].outline,
-      boardTop:ringPoints(12.1,0),boardLow:ringPoints(12.1,-.8),coils:spirals,centers:model.coils,inside:makeMask(model.plates[key].outline),texture:null};
+      boardTop:ringPoints(12.1,0),boardLow:ringPoints(12.1,-.8),coils:spirals,centers:model.coils,texture:null};
   });
   const peakLabel=root.querySelector('[data-maximum]'),excitation=root.querySelector('[data-excitation]');
   function frame(){
@@ -439,18 +435,18 @@ function install(root,model) {
         const ref=atRest?results:evaluatePose(model,rest,'ring');
         restFields=Object.fromEntries(shapes.map(({key})=>[key,ref[key].currents.map(p=>Math.hypot(p[2],p[3]))]));
       }
-      let peak=0,maxColor=0;
+      let maxColor=0;
       for(const scene of scenes){
         scene.values=results[scene.key].currents.map((p,k)=>{
           const magnitude=Math.hypot(p[2],p[3]);
           const value=change?magnitude-restFields[scene.key][k]:magnitude;
-          peak=Math.max(peak,magnitude);maxColor=Math.max(maxColor,Math.abs(value));return value;
+          maxColor=Math.max(maxColor,Math.abs(value));return value;
         });
       }
       for(const scene of scenes){
         const r=results[scene.key];
         scene.delta=r.delta_nH;
-        scene.texture=mode==='bare'?null:currentTexture(r.currents,scene.outline,scene.inside,model.fieldStep_mm,peak,scene.values,maxColor,change);
+        scene.texture=mode==='bare'?null:currentTexture(r.currents,r.streamfunction,scene.outline,model.fieldStep_mm,scene.values,maxColor,change);
         scene.readings.forEach((reading,i)=>{reading.textContent=signed(r.delta_nH[i]);});
       }
       root.querySelector('.pv-legend').style.display=mode==='bare'?'none':'flex';
@@ -459,7 +455,7 @@ function install(root,model) {
       root.querySelector('[data-minimum]').textContent=change && maxColor?'−'+formatted(maxColor/1000,2):'0';
       peakLabel.textContent=(change && maxColor?'+':'')+formatted(maxColor/1000,2)+' kA/m';
       const scaleNote=change?'Red shows an increase in |K| and blue a decrease at matching points on the plate. Both maps share a symmetric logarithmic scale, linear within ±0.05 kA/m.':
-        mode==='current'?'Arrows follow the induced current. Both maps use the same square-root color scale.':'';
+        mode==='current'?'Neighboring contours differ by 0.8 A on both plates at every pose. Closer contours indicate stronger current. Color shows |K| on a shared square-root scale at this pose.':'';
       const source=mode==='bare'?'':'C1–C6 each carry 1 A in phase for the field map. ';
       excitation.textContent=`${source}Each bead shows its coil’s individual ΔL from the level 1.5 mm reference. ${scaleNote}`;
       dirty=false;

@@ -7,11 +7,34 @@ function unpack(text, type) {
   return new type(bytes.buffer);
 }
 
-export function preparePoseModel(data) {
+function prepareStreamGrid(grid) {
+  const {nx, ny, x0, y0, step} = grid;
+  const indices = unpack(grid.indices, Uint16Array);
+  const mask = unpack(grid.mask, Uint8Array);
+  const sampled = new Uint8Array(mask.length);
+  for (const index of indices) sampled[index] = 1;
+  const interior = [];
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i] || sampled[i]) continue;
+    const dx = (i % nx) % 2, dy = (Math.floor(i / nx) % 2) * nx;
+    interior.push(i, dx, dy);
+  }
+  const channels = grid.channels.map(channel => ({
+    rank: channel.rank, fineRank: channel.fineRank,
+    scale: unpack(channel.scale, Float32Array),
+    transform: unpack(channel.transform, Float32Array),
+    fineModes: unpack(channel.fineModes, Int16Array),
+    coarseModes: unpack(channel.coarseModes, Int8Array),
+  }));
+  return {geometry: {nx, ny, x0, y0, step, mask}, indices, interior: new Uint16Array(interior), channels};
+}
+
+export function preparePoseModel(data, streamData) {
   const r = data.radial;
   r.bz = unpack(r.bz, Float32Array);
   r.br = unpack(r.br, Float32Array);
-  for (const plate of Object.values(data.plates)) {
+  for (const [name, plate] of Object.entries(data.plates)) {
+    if (streamData) plate.stream = prepareStreamGrid(streamData.plates[name]);
     for (const channel of plate.channels) {
       for (const key of ['inverse', 'energy', 'scales']) channel[key] = unpack(channel[key], Float32Array);
       channel.arrows = unpack(channel.arrows, Int16Array);
@@ -26,7 +49,9 @@ export function preparePoseModel(data) {
 export async function loadPoseModel() {
   const response = await fetch(new URL('pose-model.json', import.meta.url));
   if (!response.ok) throw new Error('Cannot load plate response model');
-  return preparePoseModel(await response.json());
+  const stream = await fetch(new URL('pose-stream.json', import.meta.url));
+  if (!stream.ok) throw new Error('Cannot load plate streamfunction model');
+  return preparePoseModel(await response.json(), await stream.json());
 }
 
 function dotRow(matrix, offset, vector) {
@@ -71,6 +96,19 @@ export function minimumClearance(model, pose) {
   return gap;
 }
 
+function addStreamfunction(grid, channelIndex, coeff, values) {
+  const channel = grid.channels[channelIndex];
+  const weights = new Float64Array(channel.rank);
+  for (let k = 0; k < weights.length; k++) {
+    weights[k] = channel.scale[k] * dotRow(channel.transform, k * coeff.length, coeff);
+  }
+  const fine = weights.subarray(0, channel.fineRank), coarse = weights.subarray(channel.fineRank);
+  for (let p = 0; p < grid.indices.length; p++) {
+    values[grid.indices[p]] += dotRow(channel.fineModes, p * fine.length, fine)
+                             + dotRow(channel.coarseModes, p * coarse.length, coarse);
+  }
+}
+
 export function evaluatePose(model, pose, activeCoilIndex = 0) {
   if (!isValidPose(model, pose)) throw new RangeError('Pose outside the validated range');
   const rank = model.rank;
@@ -81,6 +119,10 @@ export function evaluatePose(model, pose, activeCoilIndex = 0) {
     // At equal phase in the linear PEC model, superpose the signed sheet
     // current vectors at each material point before computing a magnitude.
     const currents = activeCoilIndex === -1 ? [] : plate.sites.map(([x,y]) => [x,y,0,0]);
+    const grid = plate.stream;
+    const streamfunction = activeCoilIndex !== -1 && grid ? {
+      ...grid.geometry, values: new Float64Array(grid.geometry.nx * grid.geometry.ny)
+    } : null;
     for (let i = 0; i < plate.channels.length; i++) {
       const ch = plate.channels[i];
       const samples = ch.sample.map(xy => incident(model.radial, pose, rot, model.coils[i], xy));
@@ -91,6 +133,7 @@ export function evaluatePose(model, pose, activeCoilIndex = 0) {
       shielding.push(loss);
       delta.push(plate.rest ? plate.rest[i]-loss : 0);
       if (i === activeCoilIndex || (activeCoilIndex === 'ring' && i < 6)) {
+        if (streamfunction) addStreamfunction(grid, i, coeff, streamfunction.values);
         const scaled = coeff.map((value,k) => value*ch.scales[k]);
         for (let p = 0; p < currents.length; p++) {
           currents[p][2] += dotRow(ch.arrows, 2*p*rank, scaled);
@@ -98,7 +141,22 @@ export function evaluatePose(model, pose, activeCoilIndex = 0) {
         }
       }
     }
-    output[name] = {delta_nH: delta, shielding_nH: shielding, currents};
+    if (streamfunction) {
+      // Every material sample near the edge is native. Cubic midpoint
+      // interpolation on the smooth interior uses only original anchors.
+      const v = streamfunction.values, indices = grid.interior;
+      const midpointX = (a, dx) => (9*(v[a-dx]+v[a+dx])-v[a-3*dx]-v[a+3*dx])/16;
+      for (let k = 0; k < indices.length; k += 3) {
+        const i = indices[k], dx = indices[k+1], dy = indices[k+2];
+        if (dx && dy) {
+          v[i] = (9*(midpointX(i-dy,dx)+midpointX(i+dy,dx))
+                   -midpointX(i-3*dy,dx)-midpointX(i+3*dy,dx))/16;
+        } else {
+          v[i] = midpointX(i, dx || dy);
+        }
+      }
+    }
+    output[name] = {delta_nH: delta, shielding_nH: shielding, currents, streamfunction};
   }
   return output;
 }
