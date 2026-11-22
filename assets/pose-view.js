@@ -130,7 +130,7 @@ function ringPoints(radius,z) {
 // A streamfunction difference in amperes is the current crossing the band.
 // Half offsets avoid the identically zero exterior. One fixed interval and
 // phase are used for both geometries and throughout the six-axis domain.
-const contourInterval = .8;
+const contourInterval = 1;
 
 function currentContours(grid) {
   const {x0,y0,nx,ny,step,values}=grid;
@@ -597,7 +597,7 @@ function install(root,model) {
       root.querySelector('[data-minimum]').textContent=change && maxColor?'−'+formatted(maxColor/1000,2):'0';
       peakLabel.textContent=(change && maxColor?'+':'')+formatted(maxColor/1000,2)+' kA/m';
       const scaleNote=change?'Red shows an increase in |K| and blue a decrease at matching points on the plate. Both maps share a symmetric logarithmic scale, linear within ±0.05 kA/m.':
-        mode==='current'?'Neighboring contours differ by 0.8 A on both plates at every pose. Closer contours indicate stronger current. Color shows |K| on a shared square-root scale at this pose.':'';
+        mode==='current'?`Neighboring contours differ by ${contourInterval.toFixed(1)} A on both plates at every pose. Closer contours indicate stronger current. Color shows |K| on a shared square-root scale at this pose.`:'';
       const source=mode==='bare'?'':`${coilName(0)} to ${coilName(5)} each carry 1 A in phase for the eddy-current map. `;
       excitation.innerHTML=`${source}Each bead shows its own coil’s Δ<i>L</i> from the level pose at <i>z</i> = 1.5 mm. ${scaleNote}`;
       dirty=false;
