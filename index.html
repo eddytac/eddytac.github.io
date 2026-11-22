@@ -65,7 +65,8 @@
 
     figure { margin: clamp(36px, 7vh, 60px) 0 0; }
 
-    figure img {
+    figure img,
+    figure video {
       display: block;
       width: 100%;
       height: auto;
@@ -157,6 +158,22 @@
       <div><dt>3.1 mm</dt><dd>thick, including the board</dd></div>
       <div><dt>25.8 × 36.6 mm</dt><dd>board size</dd></div>
     </dl>
+
+    <figure>
+      <video width="1280" height="720" poster="assets/six-axis-readout.jpg" autoplay muted loop playsinline>
+        <source src="assets/six-axis-readout.mp4" type="video/mp4">
+        <a href="assets/six-axis-readout.mp4">Download the video</a>
+      </video>
+      <figcaption>Live six-axis readout compared with an ATI Gamma force/torque sensor. A sine load is applied along each axis in turn, and the red box marks the axis being loaded.</figcaption>
+    </figure>
+
+    <figure>
+      <video width="1280" height="720" poster="assets/handwriting.jpg" autoplay muted loop playsinline>
+        <source src="assets/handwriting.mp4" type="video/mp4">
+        <a href="assets/handwriting.mp4">Download the video</a>
+      </video>
+      <figcaption>Writing “EddyTac” on the sensor with a pen. The center of pressure computed from the forces and moments traces each letter.</figcaption>
+    </figure>
 
     <section class="status">
       <h2>Coming soon</h2>
