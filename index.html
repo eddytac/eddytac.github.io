@@ -26,6 +26,7 @@
         /></a>
         <nav aria-label="Page sections">
           <a href="#principle">Principle</a>
+          <a href="#pose-comparison">Plate shapes</a>
           <a href="#fabrication">Fabrication</a>
           <a href="#evaluation">Evaluation</a>
           <a href="#applications">Applications</a>
@@ -143,6 +144,42 @@
             Enable JavaScript to move both conductive plates and compare the simulated inductances.
           </p></noscript
         >
+      </section>
+      <section id="pose-comparison" class="section wrap pose-comparison" aria-labelledby="pose-title">
+        <div class="section-head">
+          <div><h2 id="pose-title">Hexagon and three-blade plates</h2></div>
+          <p>
+            Move or tilt both conductive plates over the same coil array. Compare each coil’s change in
+            inductance and select a coil to see the currents it induces in each plate.
+          </p>
+        </div>
+        <div id="pose-demo"></div>
+        <p class="pose-model-note">
+          The model uses Ankush K. Dhawan’s thin-sheet PEC solver. The hexagon’s six edge midpoints lie
+          over the outer coil centers at rest. The three-blade outline comes from the EddyTac plate CAD.
+          For visibility, the maps project the modeled underside current onto the visible face.
+        </p>
+        <figure class="current-reference" aria-labelledby="current-reference-caption">
+          <svg width="0" height="0" aria-hidden="true" class="reference-source">
+            <defs>
+              <image id="current-reference-art" href="assets/eddy-current-reference.svg" width="1440" height="244.8"/>
+            </defs>
+          </svg>
+          <figcaption id="current-reference-caption">Eddy-current change under six individual motions</figcaption>
+          <div class="reference-panels">
+            <svg viewBox="2 0 212 244.8" role="img" aria-label="Current change for +1 mm along x"><use href="#current-reference-art"/></svg>
+            <svg viewBox="214 0 212 244.8" role="img" aria-label="Current change for +1 mm along y"><use href="#current-reference-art"/></svg>
+            <svg viewBox="426 0 212 244.8" role="img" aria-label="Current change for a 1 mm downward translation"><use href="#current-reference-art"/></svg>
+            <svg viewBox="638 0 212 244.8" role="img" aria-label="Current change for +1 degree of roll"><use href="#current-reference-art"/></svg>
+            <svg viewBox="850 0 212 244.8" role="img" aria-label="Current change for +1 degree of pitch"><use href="#current-reference-art"/></svg>
+            <svg viewBox="1062 0 212 244.8" role="img" aria-label="Current change for +1 degree of yaw"><use href="#current-reference-art"/></svg>
+            <svg class="reference-scale" viewBox="1287 0 115 244.8" role="img" aria-label="Signed change in current magnitude, in kiloamperes per meter"><use href="#current-reference-art"/></svg>
+          </div>
+          <p class="pose-model-note">In the original three-blade simulation, the six outer coils carry 1 A each in phase.
+            Red and blue show where the sheet-current magnitude rises and falls relative to rest. The downward
+            reference motion ends at a 0.5 mm center gap.</p>
+        </figure>
+        <noscript><p>Enable JavaScript to explore the six-axis simulation.</p></noscript>
       </section>
       <section id="fabrication" class="section wrap fabrication" aria-labelledby="fabrication-title">
         <div class="section-head compact">
@@ -331,6 +368,7 @@
       </div>
     </footer>
     <script type="module" src="assets/principle.js"></script>
+    <script type="module" src="assets/pose-view.js"></script>
     <script type="module" src="assets/trial.js"></script>
   </body>
 </html>

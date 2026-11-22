@@ -149,13 +149,15 @@ const styles = `<style>
   #principle-demo{--ep-ink:#191d20;--ep-copper:#a1482d;--ep-green:#446356;--ep-rule:#d2d4ca;color:var(--ep-ink);font-family:inherit}
   #principle-demo *{box-sizing:border-box}
   #principle-demo .ep-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,42px)}
-  #principle-demo .ep-controls{padding-bottom:clamp(15px,2vw,24px);margin-bottom:clamp(15px,2vw,23px);border-bottom:1px solid var(--ep-rule)}
+  #principle-demo .ep-controls{row-gap:8px;padding-bottom:clamp(15px,2vw,24px);margin-bottom:clamp(15px,2vw,23px);border-bottom:1px solid var(--ep-rule)}
   #principle-demo .ep-control-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.94rem;font-weight:600}
   #principle-demo [data-value]{font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ep-copper)}
   #principle-demo .ep-control-body{display:flex;gap:10px;align-items:center;margin-top:7px}
   #principle-demo input{display:block;min-width:0;flex:1;height:28px;margin:0;accent-color:var(--ep-copper);cursor:pointer}
   #principle-demo button{display:grid;place-items:center;flex:none;width:33px;height:32px;padding:0;border:0;border-radius:4px;background:var(--ep-ink);color:white;cursor:pointer}
   #principle-demo button:hover{background:#424946}
+  #principle-demo .ep-reset{grid-column:1/-1;justify-self:end;width:auto;padding:0 12px;background:transparent;color:var(--ep-ink);border:1px solid var(--ep-rule);font-size:.85rem}
+  #principle-demo .ep-reset:hover{background:#f0f0ea}
   #principle-demo button svg{width:12px;height:12px;fill:currentColor}
   #principle-demo button:focus-visible,#principle-demo input:focus-visible{outline:2px solid var(--ep-copper);outline-offset:2px}
   #principle-demo .ep-config{min-width:0;--ep-line:var(--ep-green)}
@@ -189,6 +191,7 @@ function mount(root, data) {
   root.innerHTML = styles + `<div class="ep-controls ep-pair">
     ${control("gap","Vertical gap",1.5,zAxis[0],zAxis.at(-1))}
     ${control("lateral","Lateral travel",0,xAxis[0],xAxis.at(-1))}
+    <button type="button" class="ep-reset">Reset position</button>
     </div><div class="ep-pair">
     ${configuration("full","Full coverage at rest",winding)}
     ${configuration("edge","Edge over coil at rest",winding)}</div>
@@ -263,11 +266,20 @@ function mount(root, data) {
       if (!frame && c.playing) frame=requestAnimationFrame(advance);
     });
   }
-  document.addEventListener("visibilitychange",()=>{
-    if (document.hidden) {
-      Object.values(controls).forEach(c=>toggle(c,false));
-      cancelAnimationFrame(frame); frame=0; lastTime=undefined;
-    }
+  function stopMotion() {
+    Object.values(controls).forEach(c => toggle(c, false));
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastTime = undefined;
+  }
+  qs(".ep-reset").addEventListener("click", () => {
+    stopMotion();
+    positions.gap = 1.5;
+    positions.lateral = 0;
+    draw();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopMotion();
   });
   draw();
 }
