@@ -6,22 +6,27 @@
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#faf9f6" />
-    <title>EddyTac — Six-axis inductive tactile sensing</title>
+    <title>EddyTac: A Thin, Low-Cost Six-Axis Tactile Sensor</title>
     <meta
       name="description"
-      content="Explore EddyTac, a 3.1 mm six-axis tactile sensor from Stanford University. Move a simulated plate edge and watch real gripper-finger experiments."
+      content="EddyTac is a thin six-axis inductive tactile sensor. Explore the conductive plate and coils, the fabrication process, and a recorded six-axis test."
     />
-    <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
-    <link rel="preload" href="assets/fonts/archivoblack.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="assets/eddytac-mark.svg" />
     <link rel="stylesheet" href="assets/site.css" />
   </head>
   <body>
     <a class="skip" href="#overview">Skip to content</a>
     <header class="mast">
       <div class="wrap topbar">
-        <a class="logotype" href="#overview" aria-label="EddyTac overview"><span>EDDY</span>TAC</a>
+        <a class="logotype" href="#overview" aria-label="EddyTac overview"
+          ><img class="brand-icon" src="assets/eddytac-mark.svg" alt="" /><img
+            class="brand-name"
+            src="assets/eddytac-wordmark.svg"
+            alt="EddyTac"
+        /></a>
         <nav aria-label="Page sections">
           <a href="#principle">Principle</a>
+          <a href="#fabrication">Fabrication</a>
           <a href="#evaluation">Evaluation</a>
           <a href="#applications">Applications</a>
         </nav>
@@ -29,65 +34,76 @@
     </header>
     <main>
       <section id="overview" class="hero wrap" aria-labelledby="project-title">
-        <div class="intro">
-          <p class="eyeline"><span class="short-rule"></span>Stanford University</p>
-          <h1 id="project-title" class="logotype"><span>EDDY</span>TAC</h1>
-          <p class="tagline">
-            A thin six-axis inductive<br class="wide-break" />
-            tactile sensor.
-          </p>
-          <p class="lead">
-            A copper plate suspended in silicone moves over seven flat coils, letting a robot fingertip sense
-            three forces and three moments at a contact.
-          </p>
-          <div class="hero-links">
-            <a class="button dark" href="#principle">Explore the principle</a>
-            <a class="button outline" href="#evaluation"
-              ><span class="play-icon" aria-hidden="true"></span>Watch the test</a
-            >
-          </div>
-        </div>
-        <figure class="assembly" aria-label="Views of the gripper-finger sensor">
-          <div class="view-bar">
-            <span class="figure-label">Gripper-finger sensor</span>
-            <div class="view-select" aria-label="Sensor view" role="group">
-              <button type="button" data-view="layers" aria-pressed="true">Layers</button>
-              <button type="button" data-view="prototype" aria-pressed="false">Prototype</button>
-            </div>
-          </div>
-          <div class="drawing" id="layers">
-            <svg
-              viewBox="0 0 590 384"
-              role="img"
-              aria-label="Exploded sensor showing cover silicone, conductive plate, pillared silicone, and coil board from top to bottom"
-            >
-              <image href="assets/sensor-stack.webp" x="238" y="12" width="285" height="355" />
-              <g class="leaders">
-                <path
-                  d="M 142 58 H 271 L 339 51 M 155 139 H 278 L 351 142 M 150 218 H 268 L 333 215 M 121 306 H 214 L 255 296"
-                />
-                <circle cx="339" cy="51" r="2.4" />
-                <circle cx="351" cy="142" r="2.4" />
-                <circle cx="333" cy="215" r="2.4" />
-                <circle cx="255" cy="296" r="2.4" />
-              </g>
-              <g class="layer-labels">
-                <text x="30" y="63">Cover silicone</text>
-                <text x="30" y="144">Conductive plate</text>
-                <text x="30" y="223">Pillared silicone</text>
-                <text x="30" y="311">Coil board</text>
-              </g>
-            </svg>
-          </div>
-          <div class="drawing prototype" id="prototype" hidden>
-            <img
-              src="assets/gripper-prototype.webp"
-              width="1050"
-              height="974"
-              alt="The built EddyTac sensor on a gripper finger, with its copper plate visible through the silicone."
+        <header class="project-header">
+          <h1 id="project-title" class="logotype">
+            <img class="brand-icon" src="assets/eddytac-mark.svg" alt="" /><img
+              class="brand-name"
+              src="assets/eddytac-wordmark.svg"
+              alt="EddyTac"
             />
-          </div>
-        </figure>
+          </h1>
+          <p class="tagline">A thin, low-cost six-axis tactile sensor</p>
+          <p class="byline">
+            Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III
+          </p>
+          <p class="equal"><sup>*</sup>Equal contribution</p>
+        </header>
+        <p class="overview-summary">
+          EddyTac measures three forces and three moments with a single conductive plate suspended in
+          silicone. Each of its six blade edges crosses a different sensing coil. As the conductive plate
+          moves, those coils respond in different combinations.
+        </p>
+        <div class="overview-figures">
+          <figure class="device-figure">
+            <div class="device-art">
+              <img
+                src="assets/edge-layout.svg"
+                width="560"
+                height="335"
+                alt="Top view of the three-blade conductive plate. Each of its six edges overlaps a sensing coil, and a seventh coil sits at the center."
+              />
+            </div>
+            <figcaption>Conductive plate and coil layout</figcaption>
+          </figure>
+          <figure class="device-figure">
+            <div class="device-art">
+              <svg
+                viewBox="0 0 590 384"
+                role="img"
+                aria-label="Exploded sensor showing cover silicone, conductive plate, pillared silicone, and coil board from top to bottom"
+              >
+                <image href="assets/sensor-stack.webp" x="238" y="12" width="285" height="355" />
+                <g class="leaders">
+                  <path
+                    d="M 142 58 H 271 L 339 51 M 155 139 H 278 L 351 142 M 150 218 H 268 L 333 215 M 121 306 H 214 L 255 296"
+                  />
+                  <circle cx="339" cy="51" r="2.4" />
+                  <circle cx="351" cy="142" r="2.4" />
+                  <circle cx="333" cy="215" r="2.4" />
+                  <circle cx="255" cy="296" r="2.4" />
+                </g>
+                <g class="layer-labels">
+                  <text x="30" y="63">Cover silicone</text>
+                  <text x="30" y="144">Conductive plate</text>
+                  <text x="30" y="223">Pillared silicone</text>
+                  <text x="30" y="311">Coil board</text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>Sensor stack</figcaption>
+          </figure>
+          <figure class="device-figure">
+            <div class="device-art device-photo">
+              <img
+                src="assets/gripper-prototype.webp"
+                width="1050"
+                height="974"
+                alt="The built sensor showing the conductive plate through the clear silicone."
+              />
+            </div>
+            <figcaption>Assembled prototype</figcaption>
+          </figure>
+        </div>
       </section>
       <div class="spec-band">
         <dl class="specs wrap">
@@ -113,24 +129,69 @@
         <div class="section-head">
           <div>
             <p class="eyeline"><span class="short-rule"></span>Sensing principle</p>
-            <h2 id="principle-title">How a plate edge changes inductance.</h2>
+            <h2 id="principle-title">An edge across a coil.</h2>
           </div>
           <p>
-            Slide the copper plate across one coil. At a fixed gap, moving the edge away uncovers more of the
-            coil and raises its inductance. In the sensor, differently oriented edges give each motion a
-            distinct set of coil signals.
+            At rest, one conductive plate fully covers its coil. The other places a straight edge over
+            its coil center. Move both conductive plates up and down or slide them sideways to compare
+            the two inductance responses.
           </p>
         </div>
         <div id="principle-demo"></div>
         <noscript
-          ><style>
-            .view-select,
-            #trial-plot {
-              display: none;
-            }
-          </style>
-          <p>Enable JavaScript to move the plate edge and inspect the simulated inductance.</p></noscript
+          ><p>
+            Enable JavaScript to move both conductive plates and compare the simulated inductances.
+          </p></noscript
         >
+      </section>
+      <section id="fabrication" class="section wrap fabrication" aria-labelledby="fabrication-title">
+        <div class="section-head compact">
+          <div><h2 id="fabrication-title">Fabrication</h2></div>
+        </div>
+        <ol class="fabrication-steps">
+          <li>
+            <img
+              src="assets/fabrication-mold.webp"
+              width="720"
+              height="555"
+              alt="A patterned mold and its first lid form the pillar layer and the pocket."
+            />
+            <h3>Cast the pillared layer</h3>
+            <p>
+              Pour silicone into the patterned mold. The first lid forms a pocket for the conductive plate.
+            </p>
+          </li>
+          <li>
+            <img
+              src="assets/fabrication-cover.webp"
+              width="720"
+              height="555"
+              alt="The conductive plate sits in the molded pocket before the second lid closes."
+            />
+            <h3>Embed the conductive plate</h3>
+            <p>Seat it in the pocket, pour the silicone cover, and close the second lid.</p>
+          </li>
+          <li>
+            <img
+              src="assets/fabrication-adhesive.webp"
+              width="720"
+              height="555"
+              alt="Guide rails set the squeegee height over the coil board."
+            />
+            <h3>Coat the coil board</h3>
+            <p>A rail-guided squeegee spreads a 0.2 mm layer of silicone adhesive.</p>
+          </li>
+          <li>
+            <img
+              src="assets/fabrication-bond.webp"
+              width="720"
+              height="555"
+              alt="The cured pad is aligned over the coil board for bonding."
+            />
+            <h3>Align and bond the pad</h3>
+            <p>Alignment pins register the cured pad to the coil array while the adhesive sets.</p>
+          </li>
+        </ol>
       </section>
       <section id="evaluation" class="section results" aria-labelledby="evaluation-title">
         <div class="wrap">
@@ -140,8 +201,8 @@
               <h2 id="evaluation-title">Six axes on the test bench.</h2>
             </div>
             <p>
-              Follow the live estimates against an ATI Gamma reference in a held-out gripper-finger trial.
-              Play or scrub the recording to see the same instant in the plots.
+              Follow the live estimates against an ATI Gamma reference in a held-out gripper-finger trial. The
+              recording and plots play together. Pause or scrub the recording to inspect a load.
             </p>
           </div>
           <div id="trial-player" class="media-pair">
@@ -149,6 +210,8 @@
               <div class="media-mat">
                 <video
                   id="trial-camera"
+                  autoplay
+                  loop
                   src="assets/six-axis-readout.mp4"
                   poster="assets/six-axis-readout.jpg"
                   width="1280"
@@ -164,23 +227,37 @@
             </figure>
             <figure>
               <div class="media-mat graph-mat">
-                <canvas
+                <video
                   id="trial-plot"
+                  src="assets/gripper-traces.mp4"
                   width="640"
                   height="416"
-                  data-gif="assets/gripper-test.gif"
-                  role="img"
-                  aria-label="Synchronized six-axis plots of the EddyTac estimate and ATI reference"
-                ></canvas
-                ><noscript
+                  muted
+                  playsinline
+                  preload="auto"
+                  aria-label="Synchronized traces of the three forces and three moments"
+                ></video>
+                <img
+                  class="trial-gif"
+                  data-src="assets/gripper-test.gif"
+                  width="640"
+                  height="416"
+                  alt="Animated force and moment traces from the same test"
+                  hidden
+                />
+                <noscript
+                  ><style>
+                    #trial-plot {
+                      display: none;
+                    }</style
                   ><img
                     src="assets/gripper-test.gif"
                     width="640"
                     height="416"
-                    alt="Animated plots of the same six-axis trial"
+                    alt="Animated force and moment traces from the same test"
                 /></noscript>
               </div>
-              <figcaption>Force and moment traces <a href="assets/gripper-test.gif">Open GIF</a></figcaption>
+              <figcaption>Force and moment traces <span>Same recording, 30 fps</span></figcaption>
             </figure>
           </div>
           <p class="result-note">
@@ -196,8 +273,15 @@
             <h2 id="applications-title">Contact at the fingertip.</h2>
           </div>
         </div>
-        <div class="application-grid">
+        <div class="application-list">
           <article>
+            <div class="application-copy">
+              <h3>Tracking a stylus</h3>
+              <p>
+                A pen writes “EddyTac” on the sensor. The contact wrench gives the position of the pen on the
+                writing surface.
+              </p>
+            </div>
             <div class="application-media">
               <video
                 src="assets/handwriting.mp4"
@@ -211,13 +295,15 @@
                 aria-label="Writing the letters EddyTac on the sensor with a stylus"
               ></video>
             </div>
-            <h3>Tracking a stylus</h3>
-            <p>
-              A pen writes “EddyTac” on the sensor. The contact wrench gives the position of the pen on the
-              writing surface.
-            </p>
           </article>
           <article>
+            <div class="application-copy">
+              <h3>A two-finger pinch <span class="qualifier">Mockup</span></h3>
+              <p>
+                In this planned lift, the thumb and index finger support a tungsten cube. During a steady
+                hold, their upward shear forces should add up to its weight.
+              </p>
+            </div>
             <div class="application-media grasp">
               <img
                 src="assets/fingertip-grasp.svg"
@@ -227,11 +313,6 @@
                 alt="Mockup of two fingertip sensors supporting a tungsten cube against gravity"
               />
             </div>
-            <h3>A two-finger pinch <span class="qualifier">Mockup</span></h3>
-            <p>
-              In this planned lift, the thumb and index finger support a tungsten cube. During a steady hold,
-              their upward shear forces should add up to its weight.
-            </p>
           </article>
         </div>
       </section>
@@ -239,16 +320,16 @@
     <footer>
       <div class="wrap credit">
         <div>
-          <a class="logotype" href="#overview" aria-label="EddyTac overview"><span>EDDY</span>TAC</a>
-          <p>Stanford University</p>
+          <a class="logotype" href="#overview" aria-label="EddyTac overview"
+            ><img class="brand-icon" src="assets/eddytac-mark.svg" alt="" /><img
+              class="brand-name"
+              src="assets/eddytac-wordmark.svg"
+              alt="EddyTac"
+          /></a>
         </div>
-        <div class="authors">
-          <p>Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III</p>
-          <small><sup>*</sup>Equal contribution</small>
-        </div>
+        <a href="#overview">Back to top</a>
       </div>
     </footer>
-    <script type="module" src="assets/site.js"></script>
     <script type="module" src="assets/principle.js"></script>
     <script type="module" src="assets/trial.js"></script>
   </body>

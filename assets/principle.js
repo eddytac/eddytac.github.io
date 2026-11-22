@@ -1,213 +1,284 @@
-// EddyTac Fig. 2(d), lateral sweep at z = 1.5 mm. Values are the positive
-// inductance removed by the plate, from edge_x in tradeoff_sweeps_rect.csv
-// (femm_simulation/ladder_umi/L1_edge_normal_sensor, commit 81cdab836ae5).
-// The paper plots L(x) - L(0) = loss(0) - loss(x). Its line segments join
-// 0.5-mm simulation increments. The conductor lies to the right of its edge.
-const losses = [
-  459.64, 453.67, 442.06, 420.54, 384.22, 330.46, 261.83, 186.90, 117.34,
-  62.99, 27.98, 10.06, 3.23, 1.50, 1.19, 0.97, 0.68,
-];
-const minX = -4;
-const maxX = 4;
-const sampleStep = 0.5;
-const deltaL = losses.map(loss => losses[8] - loss);
+// Interactive finite-plate comparison. Both bodies move rigidly over fixed coils.
+// Each grid uses its own rest pose, L(x,z) - L(0,1.5 mm), in nanohenries.
+const SVG_WIDTH = 300;
+const COIL_X = 149;
+const COIL_Y = 109;
+const SCALE_X = 11.3;
+const SCALE_Z = 25;
+const PLATE_DEPTH_X = 16;
+const PLATE_DEPTH_Y = 28;
 
-function inductanceAt(x) {
-  const index = (x - minX) / sampleStep;
-  const left = Math.min(Math.floor(index), deltaL.length - 2);
-  return deltaL[left] + (index - left) * (deltaL[left + 1] - deltaL[left]);
-}
-
-function signed(value, digits) {
+function number(value, digits = 1, signed = false) {
   const magnitude = Math.abs(value).toFixed(digits);
-  const sign = Number(magnitude) === 0 ? "" : value < 0 ? "−" : "+";
+  const sign = Number(magnitude) && value < 0 ? "−" : signed && Number(magnitude) ? "+" : "";
   return sign + magnitude;
 }
 
-function winding() {
+function coilWinding() {
   const points = [];
-  // Schematic top winding. The modeled coil has 11 turns per layer and a
-  // 2.85-mm outer radius, shown here at 22 SVG units per millimeter.
-  const center = [156, 95];
-  for (let i = 0; i <= 770; i++) {
-    const fraction = i / 770;
-    const angle = fraction * 11 * 2 * Math.PI;
-    const radius = 14 + fraction * (2.85 * 22 - 14);
-    points.push(`${(center[0] + radius * Math.cos(angle)).toFixed(2)},${(center[1] + radius * Math.sin(angle)).toFixed(2)}`);
+  // Fewer drawn turns keep the schematic readable on phones. The modeled
+  // coil has 11 turns per layer, with a 2.85-mm outer copper radius.
+  for (let i = 0; i <= 360; i++) {
+    const fraction = i / 360;
+    const angle = fraction * 5 * 2 * Math.PI;
+    const r = 0.8 + fraction * (2.85 - 0.8);
+    const y = r * Math.sin(angle);
+    points.push(`${(COIL_X + SCALE_X * r * Math.cos(angle) + y * PLATE_DEPTH_X / 4.5).toFixed(2)},${(COIL_Y + y * PLATE_DEPTH_Y / 4.5).toFixed(2)}`);
   }
   return points.join(" ");
 }
 
-const graphX = x => 49 + (x + 4) / 8 * 247;
-const graphY = value => 18 + (150 - value) / 550 * 138;
+function schematic(kind, winding) {
+  const isEdge = kind === "edge";
+  const left = isEdge ? 0 : -6.3 * SCALE_X;
+  const right = 6.3 * SCALE_X;
+  const a = left - PLATE_DEPTH_X, b = right - PLATE_DEPTH_X;
+  const c = right + PLATE_DEPTH_X, d = left + PLATE_DEPTH_X;
+  return `<svg class="ep-drawing" viewBox="0 0 ${SVG_WIDTH} 151" role="img" aria-label="${isEdge ? "Conductive plate edge initially above the center of a fixed coil" : "Conductive plate initially covering the entire fixed coil"}">
+    <defs><linearGradient id="ep-metal-${kind}" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#ca805e"/><stop offset=".5" stop-color="#e4b494"/><stop offset="1" stop-color="#c97c56"/></linearGradient></defs>
+    <g transform="translate(${COIL_X} ${COIL_Y}) matrix(${SCALE_X} 0 ${PLATE_DEPTH_X/4.5} ${PLATE_DEPTH_Y/4.5} 0 0)">
+      <circle cy=".56" r="3.5" fill="#bec3b9" stroke="#788476" stroke-width=".07"/>
+      <circle r="3.5" fill="#e2e5dc" stroke="#97a08e" stroke-width=".08"/>
+    </g>
+    <polyline points="${winding}" fill="none" stroke="#8c6532" stroke-width="1.6" stroke-linecap="round"/>
+    <g data-plate stroke-linejoin="round">
+      <path d="M${a},-28 H${b} L${c},28 H${d} Z" fill="url(#ep-metal-${kind})" fill-opacity=".83" stroke="#88492f" stroke-width="1.25"/>
+      <path d="M${d},28 H${c} v3.7 H${d} Z" fill="#ad6648" stroke="#88492f" stroke-width="1"/>
+      <path d="M${a},-28 L${d},28 v3.7 L${a},-24.3 Z" fill="#a66042" stroke="#88492f" stroke-width="1"/>
+      <path d="M${b-13},-21 h9 m-7,3 h5 M${d+7},22 h9" fill="none" stroke="#9b5e43" stroke-width=".85"/>
+      ${isEdge ? `<path d="M${a},-25 L${d},31" fill="none" stroke="#713821" stroke-width="2.6"/><circle cx="0" cy="3" r="2.4" fill="#713821" stroke="#fff" stroke-width=".8"/>` : ""}
+    </g>
+    <path data-center-guide fill="none" stroke="#3b4c44" stroke-width="1" stroke-dasharray="2 2"/>
+    <circle cx="${COIL_X}" cy="${COIL_Y}" r="2.6" fill="#27362e" stroke="#f7f6f2" stroke-width="1"/>
+    <path d="M${COIL_X-2},${COIL_Y+3} l-15,25 h-12" fill="none" stroke="#68766c" stroke-width=".9"/>
+    <text x="${COIL_X-33}" y="${COIL_Y+32}" text-anchor="end">Coil</text>
+    ${isEdge ? '<path data-edge-leader fill="none" stroke="#713821" stroke-width="1"/><text x="28" y="25" fill="#713821">Sensing edge</text>' : ""}
+  </svg>`;
+}
 
-function mount(root) {
-  const curve = deltaL.map((value, i) =>
-    `${graphX(minX + i * sampleStep)},${graphY(value)}`).join(" ");
-  const yGrid = [-400, -200, 0, 100].map(value => `
-    <line x1="49" x2="296" y1="${graphY(value)}" y2="${graphY(value)}"
-      class="${value === 0 ? "ep-baseline" : "ep-gridline"}"/>
-    <text x="41" y="${graphY(value) + 4}" text-anchor="end">${signed(value, 0)}</text>`).join("");
-  const ticks = [-4, -2, 0, 2, 4].map(value => `
-    <path d="M ${graphX(value)},156 v4" class="ep-gridline"/>
-    <text x="${graphX(value)}" y="176" text-anchor="middle">${signed(value, 0)}</text>`).join("");
+function chart(label) {
+  return `<div class="ep-chart">
+    <div class="ep-chart-title">${label}</div>
+    <svg viewBox="0 0 276 112" role="img" aria-label="${label}, simulated inductance change in nanohenries">
+      <g data-guides></g>
+      <polyline data-curve fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+      <line data-cursor y2="83" stroke="#828984" stroke-dasharray="3 3"/>
+      <circle data-dot r="4" fill="currentColor" stroke="#f7f6f2" stroke-width="1.6"/>
+    </svg>
+  </div>`;
+}
 
-  root.innerHTML = `
-    <style>
-      #principle-demo {--ep-paper:#f7f6f2;--ep-ink:#191d20;--ep-copper:#b65436;--ep-muted:#555954;--ep-hair:#d6d6ce;
-        color:var(--ep-ink);background:var(--ep-paper);font-family:inherit;min-width:0}
-      #principle-demo *{box-sizing:border-box}
-      #principle-demo .ep-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,60px)}
-      #principle-demo .ep-panel{min-width:0}
-      #principle-demo .ep-title{margin:0 0 6px;
-        font-family:inherit;font-weight:600;line-height:1.3;font-size:clamp(.95rem,1.35vw,1.08rem)}
-      #principle-demo .ep-view{display:block;width:100%;height:auto;overflow:visible}
-      #principle-demo .ep-view text{font:12px system-ui,sans-serif;fill:var(--ep-muted)}
-      #principle-demo .ep-gridline{stroke:var(--ep-hair);stroke-width:1}
-      #principle-demo .ep-baseline{stroke:#838781;stroke-width:1;stroke-dasharray:4 4}
-      #principle-demo .ep-readout{font-variant-numeric:tabular-nums;color:var(--ep-copper);white-space:nowrap}
-      #principle-demo .ep-heading{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-      #principle-demo .ep-controls{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;
-        gap:clamp(14px,2.5vw,28px);border-top:1px solid var(--ep-hair);padding-top:16px;margin-top:7px}
-      #principle-demo .ep-motion{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;
-        min-width:95px;background:var(--ep-ink);color:white;border:1px solid var(--ep-ink);padding:8px 15px;
-        border-radius:4px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
-      #principle-demo .ep-motion:hover{background:#374044}
-      #principle-demo .ep-motion svg{width:12px;height:12px;fill:currentColor;flex:none}
-      #principle-demo .ep-range-wrap{display:block;min-width:0}
-      #principle-demo .ep-range-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-        color:var(--ep-ink);font-size:.86rem;line-height:1.4;font-weight:550}
-      #principle-demo .ep-range{display:block;width:100%;height:24px;margin:2px 0 0;
-        accent-color:var(--ep-copper);cursor:pointer}
-      #principle-demo .ep-motion:focus-visible,#principle-demo .ep-range:focus-visible{
-        outline:2px solid var(--ep-copper);outline-offset:4px}
-      #principle-demo .ep-note{margin:12px 0 0;color:var(--ep-muted);font-size:.8rem;line-height:1.5}
-      @media(max-width:640px){#principle-demo .ep-views{grid-template-columns:minmax(0,1fr);gap:15px}
-        #principle-demo .ep-view{max-width:390px;margin-inline:auto}
-        #principle-demo .ep-controls{margin-top:4px}}
-    </style>
-    <div class="ep-views">
-      <div class="ep-panel">
-        <div class="ep-heading"><p class="ep-title">Plate over coil</p></div>
-        <svg class="ep-view" viewBox="0 0 320 202" role="img" aria-labelledby="ep-diagram-title ep-diagram-desc">
-          <title id="ep-diagram-title">Top view of the coil and moving plate</title>
-          <desc id="ep-diagram-desc">The conductor extends to the right of its straight edge. Moving the edge right uncovers the coil.</desc>
-          <defs><clipPath id="ep-window"><rect x="13" y="11" width="291" height="158"/></clipPath>
-            <pattern id="ep-grain" width="9" height="9" patternUnits="userSpaceOnUse">
-              <path d="M0,9 L9,0" stroke="#aa6246" stroke-width=".5" opacity=".23"/>
-            </pattern>
-          </defs>
-          <g clip-path="url(#ep-window)">
-            <circle cx="156" cy="95" r="72" fill="#e2e5dd" stroke="#abb1a8" stroke-width="1.1"/>
-            <polyline points="${winding()}" fill="none" stroke="#936d37" stroke-width="2.1" stroke-linecap="round"/>
-            <g id="ep-plate">
-              <rect y="-4" width="340" height="198" fill="#d48a67" fill-opacity=".58"/>
-              <rect y="-4" width="340" height="198" fill="url(#ep-grain)"/>
-              <path d="M0,-4 V194" fill="none" stroke="#b65436" stroke-width="1.5"/>
-            </g>
-            <path d="M156,15 V167" class="ep-baseline"/>
-            <circle cx="156" cy="95" r="2" fill="#303730"/>
-            <text x="290" y="37" text-anchor="end" style="fill:#663622">Plate</text>
-          </g>
-          <path d="M74,176 h16 l24,-36" fill="none" stroke="#777d73" stroke-width=".9"/>
-          <text x="69" y="180" text-anchor="end">Coil</text>
-          <text x="156" y="183" text-anchor="middle">x = 0</text>
-        </svg>
-      </div>
-      <div class="ep-panel">
-        <div class="ep-heading"><p class="ep-title">Inductance change</p><span id="ep-delta" class="ep-readout" aria-hidden="true"></span></div>
-        <svg class="ep-view" viewBox="0 0 320 202" role="img" aria-labelledby="ep-chart-title ep-chart-desc">
-          <title id="ep-chart-title">Simulated inductance change versus edge position</title>
-          <desc id="ep-chart-desc">The curve rises from minus 342 nanohenries at minus 4 millimeters to plus 117 nanohenries at plus 4 millimeters and passes through zero at the coil center. A dot follows the selected position.</desc>
-          <text x="49" y="12">ΔL (nH)</text>${yGrid}${ticks}
-          <text x="172.5" y="198" text-anchor="middle">Edge position, x (mm)</text>
-          <polyline fill="none" stroke="#b65436" stroke-width="2.8" stroke-linejoin="round" points="${curve}"/>
-          <line id="ep-guide" class="ep-baseline" y2="156"/>
-          <circle id="ep-marker" r="5.3" fill="#b65436" stroke="#f7f6f2" stroke-width="2"/>
-        </svg>
-      </div>
+function configuration(kind, heading, winding) {
+  return `<div class="ep-config ep-${kind}" data-config="${kind}">
+    <h3>${heading}</h3>
+    ${schematic(kind, winding)}
+    <div class="ep-reading"><span>ΔL</span> <strong data-reading>0.0 nH</strong></div>
+    ${chart("Gap (mm)")}${chart("Lateral travel (mm)")}
+  </div>`;
+}
+
+function control(id, label, value, min, max) {
+  return `<div class="ep-control">
+    <div class="ep-control-head"><label for="ep-${id}">${label}</label><span data-value="${id}"></span></div>
+    <div class="ep-control-body">
+      <button type="button" data-play="${id}" aria-label="Play ${label.toLowerCase()} motion" title="Play ${label.toLowerCase()} motion">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>
+      </button>
+      <input id="ep-${id}" type="range" min="${min}" max="${max}" step=".01" value="${value}">
     </div>
-    <div class="ep-controls">
-      <button class="ep-motion" type="button"><svg viewBox="0 0 12 12" aria-hidden="true"><path/></svg><span>Play</span></button>
-      <label class="ep-range-wrap" for="ep-position">
-        <span class="ep-range-label">Edge position <span class="ep-readout" id="ep-value" aria-hidden="true"></span></span>
-        <input class="ep-range" id="ep-position" type="range" min="-4" max="4" step=".01" value="0"
-          aria-label="Edge position" aria-describedby="ep-note">
-      </label>
-    </div>
-    <p id="ep-note" class="ep-note">Simulation from Fig. 2d at a fixed gap of 1.5 mm. ΔL is the change from the inductance with the edge centered on the coil.</p>`;
+  </div>`;
+}
 
-  const get = selector => root.querySelector(selector);
-  const slider = get("#ep-position");
-  const plate = get("#ep-plate");
-  const guide = get("#ep-guide");
-  const marker = get("#ep-marker");
-  const valueText = get("#ep-value");
-  const deltaText = get("#ep-delta");
-  const button = get(".ep-motion");
-  const buttonText = get(".ep-motion span");
-  const icon = get(".ep-motion path");
+function interval(axis, value) {
+  const last = axis.length - 1;
+  const index = Math.min(last - 1, Math.max(0,
+    Math.floor((value - axis[0]) / (axis[last] - axis[0]) * last)));
+  return [index, (value - axis[index]) / (axis[index + 1] - axis[index])];
+}
+
+function interpolate(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function slices(grid, xi, zi) {
+  const [i, tx] = xi, [j, tz] = zi;
+  const lateral = grid[j].map((v, k) => interpolate(v, grid[j + 1][k], tz));
+  const gap = grid.map(row => interpolate(row[i], row[i + 1], tx));
+  return {lateral, gap, value:interpolate(lateral[i], lateral[i + 1], tx)};
+}
+
+function limits(a, b) {
+  // Both configurations share each plot's scale. Include the rest baseline
+  // so a small finite-plate effect is never inflated into a large response.
+  const min = Math.min(0, ...a, ...b);
+  const max = Math.max(0, ...a, ...b);
+  const span = Math.max(100, max - min);
+  const target = span / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const step = [1,2,2.5,5,10].find(n => n * magnitude >= target) * magnitude;
+  return [Math.floor(min / step) * step, Math.ceil(max / step) * step || (min === 0 ? step : 0)];
+}
+
+function tickLabel(value) {
+  return Math.abs(value) < 1000 ? number(value,0) : number(value / 1000, Number.isInteger(value/1000) ? 0 : 1) + "k";
+}
+
+function drawChart(svg, axis, values, position, value, domain, isGap) {
+  const [lo, hi] = domain;
+  const xMin = axis[0], xMax = axis[axis.length - 1];
+  const px = x => 50 + (x-xMin)/(xMax-xMin)*213;
+  const py = y => 8 + (hi-y)/(hi-lo)*75;
+  const gridKey = domain.join(",") + (isGap ? "z" : "x");
+  if (svg.dataset.grid !== gridKey) {
+    const yTicks = [lo,hi];
+    if (lo<0 && hi>0 && Math.min(py(0)-8,83-py(0))>14) yTicks.push(0);
+    const xTicks = isGap ? [xMin,xMax] : [xMin,0,xMax];
+    svg.querySelector("[data-guides]").innerHTML = yTicks.map(y =>
+      `<line x1="50" x2="263" y1="${py(y)}" y2="${py(y)}" stroke="${y === 0 ? "#929890" : "#d1d4cb"}" stroke-dasharray="${y === 0 ? "3 3" : "none"}"/><text class="ep-ytick" x="48" y="${py(y)+5}" text-anchor="end">${tickLabel(y)}</text>`
+    ).join("") + xTicks.map(x => `<text x="${px(x)}" y="105" text-anchor="middle">${number(x,isGap ? 1 : 0)}</text>`).join("");
+    svg.dataset.grid = gridKey;
+  }
+  svg.querySelector("[data-curve]").setAttribute("points", axis.map((x,i)=>`${px(x)},${py(values[i])}`).join(" "));
+  const cursor = svg.querySelector("[data-cursor]");
+  cursor.setAttribute("x1",px(position)); cursor.setAttribute("x2",px(position)); cursor.setAttribute("y1",py(value));
+  const dot = svg.querySelector("[data-dot]");
+  dot.setAttribute("cx",px(position)); dot.setAttribute("cy",py(value));
+}
+
+const styles = `<style>
+  #principle-demo{--ep-ink:#191d20;--ep-copper:#a1482d;--ep-green:#446356;--ep-rule:#d2d4ca;color:var(--ep-ink);font-family:inherit}
+  #principle-demo *{box-sizing:border-box}
+  #principle-demo .ep-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,42px)}
+  #principle-demo .ep-controls{padding-bottom:clamp(15px,2vw,24px);margin-bottom:clamp(15px,2vw,23px);border-bottom:1px solid var(--ep-rule)}
+  #principle-demo .ep-control-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.94rem;font-weight:600}
+  #principle-demo [data-value]{font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ep-copper)}
+  #principle-demo .ep-control-body{display:flex;gap:10px;align-items:center;margin-top:7px}
+  #principle-demo input{display:block;min-width:0;flex:1;height:28px;margin:0;accent-color:var(--ep-copper);cursor:pointer}
+  #principle-demo button{display:grid;place-items:center;flex:none;width:33px;height:32px;padding:0;border:0;border-radius:4px;background:var(--ep-ink);color:white;cursor:pointer}
+  #principle-demo button:hover{background:#424946}
+  #principle-demo button svg{width:12px;height:12px;fill:currentColor}
+  #principle-demo button:focus-visible,#principle-demo input:focus-visible{outline:2px solid var(--ep-copper);outline-offset:2px}
+  #principle-demo .ep-config{min-width:0;--ep-line:var(--ep-green)}
+  #principle-demo .ep-edge{--ep-line:var(--ep-copper)}
+  #principle-demo .ep-config h3{border:0;padding:0;margin:0;letter-spacing:normal;font:inherit;font-weight:650;font-size:clamp(.95rem,1.5vw,1.15rem);color:var(--ep-ink)}
+  #principle-demo .ep-drawing,#principle-demo .ep-chart svg{display:block;width:100%;height:auto}
+  #principle-demo .ep-drawing text,#principle-demo .ep-chart text{font:12px system-ui,sans-serif;fill:#4d5550}
+  #principle-demo .ep-reading{display:flex;justify-content:space-between;align-items:baseline;border-block:1px solid var(--ep-rule);padding:8px 0;color:var(--ep-line);font-size:.94rem;font-variant-numeric:tabular-nums}
+  #principle-demo .ep-reading strong{font-weight:650}
+  #principle-demo .ep-chart{margin-top:14px;color:var(--ep-line)}
+  #principle-demo .ep-chart-title{font-size:.86rem;font-weight:600;color:var(--ep-ink)}
+  #principle-demo .ep-note{margin:14px 0 0;color:#515952;font-size:.82rem;line-height:1.5}
+  @media(max-width:680px){
+    #principle-demo{padding-inline:clamp(6px,1.6vw,12px)}
+    #principle-demo .ep-pair{gap:clamp(8px,2vw,13px)}
+    #principle-demo .ep-control-head{display:grid;gap:2px;font-size:.86rem}
+    #principle-demo .ep-control-body{gap:4px;margin-top:3px}
+    #principle-demo .ep-control-body button{width:27px;height:29px}
+    #principle-demo .ep-config h3{font-size:clamp(12px,3.2vw,16px)}
+    #principle-demo .ep-drawing text{font-size:clamp(18px,5vw,22px)}
+    #principle-demo .ep-chart text{font-size:clamp(18px,5.5vw,24px)}
+    #principle-demo .ep-chart text.ep-ytick{font-size:clamp(16px,4.3vw,20px)}
+    #principle-demo .ep-chart{margin-top:10px}
+    #principle-demo .ep-reading,#principle-demo .ep-chart-title{font-size:clamp(12px,3.2vw,15px)}
+  }
+</style>`;
+
+function mount(root, data) {
+  const {x_mm:xAxis, z_mm:zAxis, full_nH:fullGrid, edge_nH:edgeGrid} = data;
+  const winding = coilWinding();
+  root.innerHTML = styles + `<div class="ep-controls ep-pair">
+    ${control("gap","Vertical gap",1.5,zAxis[0],zAxis.at(-1))}
+    ${control("lateral","Lateral travel",0,xAxis[0],xAxis.at(-1))}
+    </div><div class="ep-pair">
+    ${configuration("full","Full coverage at rest",winding)}
+    ${configuration("edge","Edge over coil at rest",winding)}</div>
+    <p class="ep-note">Each graph shows the simulated change in inductance (ΔL, in nH) from the rest position, with a 1.5 mm gap and zero lateral travel. Each curve holds the other slider at its selected value.</p>`;
+  const qs = selector => root.querySelector(selector);
+  const positions = {gap:1.5,lateral:0};
+  const controls = {};
+  const panels = [...root.querySelectorAll("[data-config]")].map(el => ({
+    el, plate:el.querySelector("[data-plate]"), center:el.querySelector("[data-center-guide]"),
+    leader:el.querySelector("[data-edge-leader]"), readout:el.querySelector("[data-reading]"),
+    charts:[...el.querySelectorAll(".ep-chart svg")],
+  }));
+
+  function draw() {
+    const x = positions.lateral, z = positions.gap;
+    const xi = interval(xAxis,x), zi = interval(zAxis,z);
+    const responses = [slices(fullGrid,xi,zi), slices(edgeGrid,xi,zi)];
+    const gapDomain = limits(responses[0].gap,responses[1].gap);
+    const lateralDomain = limits(responses[0].lateral,responses[1].lateral);
+    const dx = COIL_X + SCALE_X*x;
+    const dy = COIL_Y - SCALE_Z*z - 3.7;
+    panels.forEach(({plate,center,leader,readout,charts},i) => {
+      const {gap,lateral,value} = responses[i];
+      plate.setAttribute("transform",`translate(${dx},${dy})`);
+      center.setAttribute("d",`M${COIL_X},${dy+3.7} V${COIL_Y}`);
+      if (leader) leader.setAttribute("d",`M72,29 L${dx-8},${dy-11}`);
+      readout.textContent = number(value,1,true) + " nH";
+      drawChart(charts[0],zAxis,gap,z,value,gapDomain,true);
+      drawChart(charts[1],xAxis,lateral,x,value,lateralDomain,false);
+    });
+    for (const [id,control] of Object.entries(controls)) {
+      const value = number(positions[id],2,id==="lateral") + " mm";
+      control.input.value = positions[id];
+      control.input.setAttribute("aria-valuetext",value);
+      control.value.textContent = value;
+    }
+  }
+
   let frame = 0;
-  let previousTime = null;
-  let phase = 0;
-
-  function draw(x) {
-    const dL = inductanceAt(x);
-    const px = graphX(x);
-    const py = graphY(dL);
-    plate.setAttribute("transform", `translate(${156 + 22 * x},0)`);
-    guide.setAttribute("x1", px);
-    guide.setAttribute("x2", px);
-    guide.setAttribute("y1", py);
-    marker.setAttribute("cx", px);
-    marker.setAttribute("cy", py);
-    valueText.textContent = `${signed(x, 2)} mm`;
-    deltaText.textContent = `${signed(dL, 1)} nH`;
-    slider.value = x;
-    slider.setAttribute("aria-valuetext", `${signed(x, 2)} millimeters; inductance change ${signed(dL, 1)} nanohenries`);
+  let lastTime;
+  function toggle(control, playing) {
+    control.playing = playing;
+    const label = (playing ? "Pause " : "Play ") + control.label + " motion";
+    control.button.setAttribute("aria-label",label);
+    control.button.title = label;
+    control.button.querySelector("path").setAttribute("d",playing ? "M2 1h3v10H2z M7 1h3v10H7z" : "M2 1l9 5-9 5z");
   }
-
-  function setButton(playing) {
-    buttonText.textContent = playing ? "Pause" : "Play";
-    button.setAttribute("aria-label", playing ? "Pause plate motion" : "Play plate motion");
-    icon.setAttribute("d", playing ? "M2 1h3v10H2z M7 1h3v10H7z" : "M2 1l9 5-9 5z");
-  }
-
-  function stop() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    previousTime = null;
-    setButton(false);
-  }
-
   function advance(time) {
-    if (previousTime !== null) phase += (time - previousTime) * 2 * Math.PI / 10000;
-    previousTime = time;
-    draw(maxX * Math.sin(phase));
-    frame = requestAnimationFrame(advance);
+    const elapsed = lastTime === undefined ? 0 : time-lastTime;
+    lastTime = time;
+    for (const [id,c] of Object.entries(controls)) if (c.playing) {
+      c.phase += elapsed*2*Math.PI/9000;
+      positions[id] = (c.max+c.min)/2 + (c.max-c.min)/2*Math.sin(c.phase);
+    }
+    draw();
+    if (Object.values(controls).some(c=>c.playing)) frame=requestAnimationFrame(advance);
+    else {frame=0;lastTime=undefined;}
   }
-
-  slider.addEventListener("input", () => {
-    stop();
-    const x = Number(slider.value);
-    phase = Math.asin(x / maxX);
-    draw(x);
-  });
-  button.addEventListener("click", () => {
-    if (frame) {
-      stop();
-    } else {
-      setButton(true);
-      frame = requestAnimationFrame(advance);
+  for (const id of ["gap","lateral"]) {
+    const input = qs("#ep-"+id);
+    const c = {input, value:qs(`[data-value="${id}"]`), button:qs(`[data-play="${id}"]`),
+      min:Number(input.min),max:Number(input.max),label:input.labels[0].textContent.toLowerCase(),playing:false};
+    controls[id]=c;
+    input.addEventListener("input",()=>{
+      toggle(c,false);
+      positions[id]=Number(input.value);
+      draw();
+    });
+    c.button.addEventListener("click",()=>{
+      if (!c.playing) c.phase=Math.asin(Math.max(-1,Math.min(1,(2*positions[id]-c.min-c.max)/(c.max-c.min))));
+      toggle(c,!c.playing);
+      if (!frame && c.playing) frame=requestAnimationFrame(advance);
+    });
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden) {
+      Object.values(controls).forEach(c=>toggle(c,false));
+      cancelAnimationFrame(frame); frame=0; lastTime=undefined;
     }
   });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop();
-  });
-  // Begin at rest. Animation runs only after an explicit user action.
-  draw(0);
-  setButton(false);
+  draw();
 }
 
 const host = document.getElementById("principle-demo");
-if (host) mount(host);
+if (host) {
+  try {
+    const response = await fetch(new URL("principle-data.json",import.meta.url));
+    if (!response.ok) throw new Error("Response grid unavailable");
+    mount(host,await response.json());
+  } catch {
+    host.textContent="The simulation data could not be loaded. Reload the page to try again.";
+  }
+}
