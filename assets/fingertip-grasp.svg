@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88.9mm"
+      height="38.1mm" viewBox="0 0 252 108">
+    <title>Fingertip sensors lifting a tungsten cube</title>
+    <desc>Proposed pinch lift. The thumb and index finger contact opposite vertical
+    faces of the suspended cube. Tangential forces on the cube point up at both
+    contacts and its weight points down.</desc>
+    <defs>
+      <linearGradient id="skin" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0" stop-color="#f7e6d7"/>
+        <stop offset="1" stop-color="#e3bda4"/>
+      </linearGradient>
+      <linearGradient id="metal" x1="0" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stop-color="#e3e7e9"/>
+        <stop offset="1" stop-color="#bfc7cc"/>
+      </linearGradient>
+      <clipPath id="digits"><rect x="0" y="0" width="252" height="79"/></clipPath>
+    </defs>
+    <g fill="url(#skin)" stroke="#9d7b65" stroke-width="0.75"
+       stroke-linejoin="round" stroke-linecap="round" clip-path="url(#digits)">
+      <!-- Broader thumb curves from the left into a vertical pulp contact. -->
+      <path d="M -8,9 C 11,13 33,15 52,20 C 67,24 77,28 84,34
+               Q 90,39 91,46 L 91,61 C 91,67 86,72 78,73
+               C 68,75 61,69 58,61 Q 55,53 46,49
+               C 27,41 12,45 -8,38 Z"/>
+      <!-- The index finger approaches from above right and bends toward the cube. -->
+      <path d="M 260,3 C 241,6 217,8 205,12 C 195,15 190,20 185,27
+               L 172,39 Q 165,46 165,53 L 165,62
+               C 165,69 169,73 177,73 C 187,74 194,65 198,59
+               L 211,43 Q 216,35 225,33 C 237,30 248,31 260,27 Z"/>
+      <g fill="none" stroke="#ba947e" stroke-width="0.6">
+        <path d="M 45,46 Q 49,44 51,40 M 44,43 Q 47,42 48,40"/>
+        <path d="M 209,41 Q 207,35 203,32 M 212,37 Q 209,32 207,31"/>
+      </g>
+      <g fill="#f2d7c9" stroke="#b48c77" stroke-width="0.5">
+        <path d="M 60,59 C 62,65 68,71 74,71 C 74,68 70,63 67,60 Q 63,57 60,59 Z"/>
+        <path d="M 194,60 C 191,66 185,71 180,71 Q 180,68 185,63 Q 190,58 194,60 Z"/>
+      </g>
+    </g>
+    <g id="cube" stroke="#555e64" stroke-width="0.72" stroke-linejoin="round">
+      <path d="M 95,31 L 102,26.5 L 161,26.5 L 154,31 Z" fill="#e8ebed"/>
+      <path d="M 154,31 L 161,26.5 V 85.5 L 154,90 Z" fill="#a8b2b9"/>
+      <path d="M 95,31 H 154 V 90 H 95 Z" fill="url(#metal)"/>
+    </g>
+    <g id="fingertip-sensors">
+    <g transform="translate(95 0) scale(1 1)">
+      <path d="M -5.4,39 Q -2.3,38.5 -2,42 L -2,70 Q -2,73 -6.6,73.9
+               L -11.1,74.8 Q -13.8,75.2 -14.7,73.4 L -15.4,71.8
+               Q -10.9,72.4 -7.7,69.8 L -6,41 Z"
+            fill="#79828a" stroke="#475059" stroke-width="0.65"/>
+      <rect x="-3.6" y="41.6" width="2.0" height="28.2" rx="0.45"
+            fill="#a87c2d" stroke="#695228" stroke-width="0.42"/>
+      <rect x="-1.8" y="42.5" width="1.8" height="26.4" rx="0.55"
+            fill="#dce4e5" stroke="#64767a" stroke-width="0.45"/>
+    </g>
+    <g transform="translate(161 0) scale(-1 1)">
+      <path d="M -5.4,39 Q -2.3,38.5 -2,42 L -2,70 Q -2,73 -6.6,73.9
+               L -11.1,74.8 Q -13.8,75.2 -14.7,73.4 L -15.4,71.8
+               Q -10.9,72.4 -7.7,69.8 L -6,41 Z"
+            fill="#79828a" stroke="#475059" stroke-width="0.65"/>
+      <rect x="-3.6" y="41.6" width="2.0" height="28.2" rx="0.45"
+            fill="#a87c2d" stroke="#695228" stroke-width="0.42"/>
+      <rect x="-1.8" y="42.5" width="1.8" height="26.4" rx="0.55"
+            fill="#dce4e5" stroke="#64767a" stroke-width="0.45"/>
+    </g></g>
+    <g id="forces" stroke-linejoin="round" stroke-linecap="round">
+      <g fill="#196574" stroke="#196574">
+        <path d="M 95,56 V 32 M 161,56 V 32" fill="none" stroke-width="1.45"/>
+        <path d="M 95,29.4 L 92.9,35.5 L 97.1,35.5 Z M 161,29.4 L 158.9,35.5 L 163.1,35.5 Z"
+              stroke-width="0.45"/>
+        <circle cx="95" cy="56" r="1.55"/><circle cx="161" cy="56" r="1.55"/>
+      </g>
+      <g fill="#272a2c" stroke="#272a2c">
+        <circle cx="128" cy="58" r="1.55"/>
+        <path d="M 128,58 V 76" fill="none" stroke-width="1.45"/>
+        <path d="M 128,79 L 125.9,73.1 L 130.1,73.1 Z" stroke-width="0.45"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#34383b" stroke-width="0.5" stroke-linecap="round">
+      <path d="M 89,70 L 75,83 H 70 M 167,70 L 182,83 H 187"/>
+      <g fill="#34383b"><circle cx="89" cy="70" r="0.9"/><circle cx="167" cy="70" r="0.9"/></g>
+      <path d="M 128,16 V 25"/><circle cx="128" cy="25.9" r="0.9" fill="#34383b"/>
+    </g>
+    <g font-family="TeX Gyre Heros" font-size="7.2" fill="#222426">
+      <text x="128" y="13" text-anchor="middle">Tungsten cube</text>
+      <text x="68" y="85.4" text-anchor="end">Thumb sensor</text>
+      <text x="189" y="85.4">Index sensor</text>
+      <g fill="#165966" font-style="italic">
+        <text x="89.9" y="29.7" text-anchor="end">T<tspan dy="1.65" font-size="5.4" font-style="normal">1</tspan></text>
+        <text x="165.4" y="29.7">T<tspan dy="1.65" font-size="5.4" font-style="normal">2</tspan></text>
+      </g>
+      <text x="132.8" y="71" font-style="italic">mg</text>
+    </g>
+    <path d="M 64,102 H 192" stroke="#a0a7ab" stroke-width="0.7"/>
+    </svg>
