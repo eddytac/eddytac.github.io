@@ -1,5 +1,5 @@
 // Orthographic 3D views of the plate/body geometry used by the PEC model.
-// The two scenes share a camera, a rigid pose and a selected excitation.
+// The two scenes share a camera, a rigid pose and six in-phase outer coils.
 import {loadPoseModel, evaluatePose} from "./pose-solver.js";
 
 const shapes = [
@@ -15,7 +15,8 @@ const axes = [
   {key:"rz", label:"Yaw", unit:"°", step:.05},
 ];
 const rest = {x:0,y:0,z:1.5,rx:0,ry:0,rz:0};
-const initialCamera = {azimuth:-1.19, elevation:.76, zoom:1};
+// Top view in paper Figs. 4(a) and 5(a): +x points down/right and +z outward.
+const initialCamera = {azimuth:-Math.PI/3, elevation:Math.PI/2, zoom:1};
 const radians = Math.PI / 180;
 const colorStops = [[234,211,182],[181,196,163],[97,163,155],[33,118,136],[19,73,106],[16,40,73]];
 const palette = Array.from({length:128},(_,i) => {
@@ -29,7 +30,6 @@ function beadColor(n) {
   return Math.abs(n).toFixed(1)==='0.0'?beadColors.neutral:n>0?beadColors.positive:beadColors.negative;
 }
 function signed(n){return (n>0 && Math.abs(n).toFixed(1)!=='0.0'?'+':'')+formatted(n);}
-function isDriven(drive,index){return drive==='ring'?index<6:drive===index;}
 // The archived change map uses RdBu and a symmetric logarithmic scale
 // with a 0.05 kA/m linear core and Matplotlib's linscale of 0.5.
 const changeStops = ['#053061','#2166ac','#4393c3','#92c5de','#d1e5f0','#ffffff',
@@ -214,7 +214,53 @@ function currentTexture(field,outline,inside,pitch,maxK,values,maxColor,change) 
   return {image,left,top,w:image.width/px,h:image.height/px};
 }
 
-function drawScene(canvas,scene,pose,camera,drive,showCurrent) {
+// Keep the large beads outside the projected field whenever the view allows.
+function drawReadings(ctx,scene,project,w,h) {
+  const radius=w<205?13.6:20;
+  const labels=[], margin=radius+2, diameter=2*radius;
+  const origin=project([0,0,0]);
+  // Reserve the center coil first to keep it visibly at the hub in top view.
+  for (const i of [6,0,1,2,3,4,5]) {
+    const [x,y]=scene.centers[i];
+    const anchor=project([x,y,0]), dx=anchor[0]-origin[0],dy=anchor[1]-origin[1];
+    const distance=Math.hypot(dx,dy);
+    let tx=origin[0],ty=origin[1];
+    if(i<6 && distance>1e-5){
+      tx+=1.53*dx+margin*dx/distance;
+      ty=origin[1]+1.53*dy+margin*dy/distance;
+    }
+    tx=Math.max(margin,Math.min(w-margin,tx));ty=Math.max(margin,Math.min(h-margin,ty));
+    let best=null;
+    function consider(x,y) {
+      x=Math.max(margin,Math.min(w-margin,x));y=Math.max(margin,Math.min(h-margin,y));
+      if(x<50+radius && y<49+radius)return;
+      if(labels.some(b=>Math.hypot(x-b.x,y-b.y)<diameter+2))return;
+      const score=(x-tx)**2+(y-ty)**2;
+      if(!best || score<best.score)best={x,y,score};
+    }
+    consider(tx,ty);
+    for(let d=5;d<=Math.hypot(w,h) && (!best || d*d<=best.score+150);d+=5){
+      for(let k=0;k<20;k++)consider(tx+d*Math.cos(k*Math.PI/10),ty+d*Math.sin(k*Math.PI/10));
+    }
+    if(best)labels.push({...best,i,anchor});
+  }
+  for(const {x,y,anchor} of labels){
+    if(Math.hypot(x-anchor[0],y-anchor[1])<radius+3)continue;
+    trace(ctx,[anchor,[x,y]]);ctx.strokeStyle='rgba(255,255,255,.84)';ctx.lineWidth=2.2;ctx.stroke();
+    ctx.strokeStyle='#555d57';ctx.lineWidth=.8;ctx.stroke();
+  }
+  ctx.textBaseline='middle';ctx.textAlign='center';
+  for(const {x,y,i} of labels){
+    ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);
+    ctx.fillStyle=beadColor(scene.delta[i]);ctx.fill();ctx.strokeStyle='#262b28';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#243029';ctx.font='600 '+(radius<15?8:9)+'px system-ui,sans-serif';
+    ctx.fillText('C'+(i+1),x,y-radius*.51);
+    ctx.font='650 '+(radius<15?10:12)+'px system-ui,sans-serif';ctx.fillStyle='#111';
+    ctx.fillText(signed(scene.delta[i]),x,y+radius*.16,diameter-4);
+  }
+}
+
+function drawScene(canvas,scene,pose,camera,showCurrent) {
   const box=canvas.getBoundingClientRect(), w=box.width,h=box.height;
   if(!w || !h) return;
   const ratio=Math.min(2,window.devicePixelRatio||1);
@@ -239,7 +285,7 @@ function drawScene(canvas,scene,pose,camera,drive,showCurrent) {
     poly(scene.boardTop.map(project),'#d8dfd4','#7c8c7c');
     scene.coils.forEach((path,i)=>{
       trace(ctx,path.map(project));
-      const driven=isDriven(drive,i);
+      const driven=i<6;
       ctx.strokeStyle=driven?'#984623':'#a6864b';
       ctx.lineWidth=Math.max(.38,Math.min(driven?1.5:1.05,(w/32)*camera.zoom*.09));ctx.stroke();
     });
@@ -267,26 +313,24 @@ function drawScene(canvas,scene,pose,camera,drive,showCurrent) {
     }
   }
   if(camera.elevation<0){plate();board();} else {board();plate();}
-  // Place outer beads just beyond their coils so the plate remains visible.
-  ctx.font='600 '+Math.max(9,Math.min(12,w*.034))+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  scene.beads=[];
-  scene.centers.forEach(([x,y],i)=>{
-    const point=project(i===6?[0,0,0]:[x*1.55,y*1.55,0]);
-    const radius=w<200?6.8:10;
-    scene.beads.push(point);
-    if(isDriven(drive,i)){
-      ctx.beginPath();ctx.arc(point[0],point[1],radius+2.7,0,2*Math.PI);ctx.strokeStyle='#111';ctx.lineWidth=1.3;ctx.stroke();
-    }
-    ctx.beginPath();ctx.arc(point[0],point[1],radius,0,2*Math.PI);
-    ctx.fillStyle=beadColor(scene.delta[i]);ctx.fill();
-    ctx.strokeStyle='#151515';ctx.lineWidth=.85;ctx.stroke();
-    ctx.fillStyle='#111';ctx.fillText(String(i+1),point[0],point[1]+.15);
-  });
+  drawReadings(ctx,scene,project,w,h);
   const origin=project([0,0,0]),start=[w<200?18:25,w<200?26:34],ls=Math.min(18,Math.min(w,h)*.10);
   ctx.font='11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const [i,label,color] of [[0,'x','#915337'],[1,'y','#3b735e'],[2,'z','#406584']]){
     const v=[0,0,0];v[i]=1;
     const dest=project(v),dx=dest[0]-origin[0],dy=dest[1]-origin[1],s=ls/(Math.min(w/32,h/27)*camera.zoom);
+    if(i===2 && Math.abs(Math.cos(camera.elevation))<1e-6){
+      ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(start[0],start[1],4.2,0,2*Math.PI);ctx.stroke();
+      if(camera.elevation>0){
+        ctx.beginPath();ctx.arc(start[0],start[1],1.4,0,2*Math.PI);ctx.fill();
+      }else{
+        trace(ctx,[[start[0]-2,start[1]-2],[start[0]+2,start[1]+2]]);ctx.stroke();
+        trace(ctx,[[start[0]-2,start[1]+2],[start[0]+2,start[1]-2]]);ctx.stroke();
+      }
+      ctx.fillText(label,start[0]-8,start[1]-4);
+      continue;
+    }
     const end=[start[0]+dx*s,start[1]+dy*s];
     trace(ctx,[start,end]);ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.stroke();
     ctx.fillStyle=color;ctx.fillText(label,end[0]+Math.sign(dx)*5,end[1]+Math.sign(dy)*5);
@@ -310,37 +354,41 @@ const style=`<style>
 #pose-demo .pv-toolbar button[data-action=pose]{border-color:#25372c;background:#25372c;color:#fff;font-weight:650}
 #pose-demo .pv-toolbar select{font:inherit;font-size:.82rem;padding:4px 7px;border:1px solid #b7bdb2;background:#faf9f5;border-radius:3px;color:#202723}
 #pose-demo .pv-toolbar label{font-size:.84rem;display:flex;align-items:center;gap:5px;margin-right:auto;cursor:pointer}
-#pose-demo input[type=checkbox]{accent-color:#35636a}
 #pose-demo .pv-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,22px)}
 #pose-demo .pv-scene{margin:0;min-width:0}
 #pose-demo .pv-title{margin:0;font-family:inherit;font-size:clamp(.87rem,1.5vw,1.1rem);line-height:1.25;font-weight:650;letter-spacing:normal}
+#pose-demo .pv-axis-note{display:block;margin:9px 0 3px;color:#38443d;font-size:clamp(11px,1.1vw,14px);font-weight:400;line-height:1.46}
+#pose-demo .pv-axis-note strong{display:block;color:#202723}
+#pose-demo .pv-axis-note dl{display:grid;grid-template-columns:max-content auto;gap:2px 9px;margin:3px 0 0}
+#pose-demo .pv-axis-note dt{font-weight:600}
+#pose-demo .pv-axis-note dd{margin:0}
 #pose-demo canvas{display:block;width:100%;height:auto;aspect-ratio:1.27;touch-action:none;cursor:grab;border-bottom:1px solid var(--pv-border)}
 #pose-demo canvas:active{cursor:grabbing}
-#pose-demo .pv-values{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-#pose-demo .pv-values button{display:flex;flex-direction:column;align-items:center;min-width:0;padding:6px 1px 5px;background:transparent;border:0;border-radius:3px;color:#36443c;font-variant-numeric:tabular-nums;font-size:clamp(11px,1.1vw,14px);line-height:1.35}
-#pose-demo .pv-values span:first-child{display:grid;place-items:center;border-radius:50%;width:24px;height:24px;border:1px solid #161616;color:#111;font-weight:650;background:var(--bead,#fff);margin:3px 0}
-#pose-demo .pv-values [data-driven] span:first-child{outline:1.5px solid #131313;outline-offset:2px}
-#pose-demo .pv-key{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 0;color:#374038;font-size:.82rem}
-#pose-demo .pv-key span{display:inline-flex;align-items:center;gap:5px}
-#pose-demo .pv-key i{width:13px;height:13px;border-radius:50%;border:1px solid #131313}
-#pose-demo .pv-key i.pv-active{outline:1px solid #131313;outline-offset:2px}
-#pose-demo .pv-readout-title{margin:9px 0 5px;font-size:.81rem;font-weight:600}
+#pose-demo .pv-a11y{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#pose-demo .pv-key{margin:11px 0 0;color:#374038;font-size:.82rem}
 #pose-demo .pv-legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:.82rem}
 #pose-demo .pv-legend [data-minimum],#pose-demo .pv-legend [data-maximum]{white-space:nowrap}
 #pose-demo .pv-scale{height:8px;width:clamp(75px,12vw,148px);background:linear-gradient(90deg,#ead3b6,#b5c4a3,#61a39b,#217688,#13496a,#102849);border-radius:2px}
 #pose-demo .pv-note{font-size:.82rem;color:#4d5951;margin:9px 0 0;line-height:1.45}
 @media(max-width:700px){
+ #pose-demo .pv-axis-note dl{display:block}
+ #pose-demo .pv-axis-note dd+dt{margin-top:4px}
  #pose-demo .pv-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 15px}
  #pose-demo .pv-scenes{gap:7px}
- #pose-demo .pv-values{grid-template-columns:repeat(4,minmax(0,1fr))}
- #pose-demo .pv-values button{font-size:11px;min-height:34px}
  #pose-demo .pv-toolbar{gap:5px}
  #pose-demo .pv-title{font-size:clamp(12px,3vw,16px);min-height:2.5em}
  #pose-demo .pv-legend strong{flex-basis:100%}
- #pose-demo canvas{aspect-ratio:.99}
+ #pose-demo canvas{aspect-ratio:.99;min-height:185px}
  #pose-demo .pv-toolbar button{font-size:.75rem}
 }
-@media(max-width:360px){#pose-demo .pv-values{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){
+ #pose-demo .pv-scenes{grid-template-columns:1fr;gap:15px}
+ #pose-demo .pv-title{font-size:14px;min-height:0}
+ #pose-demo canvas{aspect-ratio:1.55;min-height:195px}
+ #pose-demo .pv-axis-note dl{display:grid}
+ #pose-demo .pv-axis-note dd+dt{margin-top:0}
+}
+
 </style>`;
 
 function markup(limits) {
@@ -350,51 +398,52 @@ function markup(limits) {
     <div class="pv-limits" aria-hidden="true"><span>${endpoint(a.min,a.unit)}</span><span>${endpoint(a.max,a.unit)}</span></div></div>`).join('');
   const figures=shapes.map(shape=>`<figure class="pv-scene" data-shape="${shape.key}">
     <h3 class="pv-title">${shape.name}</h3>
-    <canvas role="img" tabindex="0" aria-label="${shape.name} and coil array. Drag to orbit or use the arrow keys. Use plus or minus to zoom."></canvas>
-    <div class="pv-readout-title">Coil ΔL (nH)</div>
-    <div class="pv-values" aria-label="${shape.name} coil readings">${Array.from({length:7},(_,i)=>`<button type="button" data-coil="${i}" aria-pressed="false"><span>C${i+1}</span><span data-reading>—</span></button>`).join('')}</div>
+    <canvas role="img" tabindex="0" aria-label="${shape.name} and coil array. Drag to orbit or use the arrow keys. Use plus or minus to zoom." aria-describedby="pv-readings-${shape.key}"></canvas>
+    <div class="pv-a11y" id="pv-readings-${shape.key}">Coil inductance changes in nanohenries.
+      ${Array.from({length:7},(_,i)=>`<span>Coil ${i+1}, <span data-reading>0.0</span>. </span>`).join('')}
+    </div>
+    ${shape.key==='hexagon'?`<figcaption class="pv-axis-note"><strong>At the centered, level pose</strong>
+      <dl><dt>Aliased axes</dt><dd>x ↔ pitch · y ↔ roll</dd><dt>First-order blind axis</dt><dd>Yaw</dd></dl></figcaption>`:''}
   </figure>`).join('');
   return style+`<div class="pv-inputs">${inputs}</div>
     <div class="pv-toolbar"><label>Show <select data-field><option value="current">Current |K|</option><option value="change">Change from rest Δ|K|</option><option value="bare">Conductive plate only</option></select></label>
-      <label>Excitation <select data-drive><option value="ring">Six outer coils</option>${Array.from({length:7},(_,i)=>`<option value="${i}">C${i+1}${i===6?' (auxiliary)':''}</option>`).join('')}</select></label>
       <div class="pv-actions"><button type="button" data-action="pose">Reset pose</button><button type="button" data-action="view">Reset view</button>
       <button type="button" data-action="out" aria-label="Zoom out">−</button><button type="button" data-action="in" aria-label="Zoom in">+</button></div>
     </div><div class="pv-scenes">${figures}</div>
-    <div class="pv-key" aria-label="Inductance bead signs"><span><i style="background:#8ab6e0"></i>Decrease</span><span><i style="background:#ffffff"></i>Zero</span><span><i style="background:#ec8a8f"></i>Increase</span><span><i class="pv-active"></i>Driven coil</span></div>
+    <p class="pv-key"><strong>Coil ΔL (nH)</strong> · Blue decreases, white stays at zero, red increases.</p>
     <div class="pv-legend"><strong data-field-name>Sheet current |K|</strong><span data-minimum>0</span><span class="pv-scale" aria-hidden="true"></span><span data-maximum></span></div>
     <p class="pv-note" data-excitation></p>
-    <p class="pv-note">Drag either view to orbit both. Scroll or use the zoom buttons to magnify. Select a bead to drive its coil. The z control sets the center gap. Roll, pitch and yaw rotate the plate about x, y and z.</p>`;
+    <p class="pv-note">Drag either view to orbit both. Scroll or use the zoom buttons to magnify. The z control sets the center gap. Roll, pitch and yaw rotate the plate about x, y and z.</p>`;
 }
 
 function install(root,model) {
   const limits=axes.map((axis,i)=>({...axis,min:model.ranges[i][0],max:model.ranges[i][1]}));
   root.innerHTML=markup(limits);
   const pose={...rest},camera={...initialCamera};
-  let drive='ring',mode="current",pending=0,dirty=true,results;
-  const restFields=new Map();
+  let mode="current",pending=0,dirty=true,restFields;
   const controls=limits.map(a=>({...a,input:root.querySelector('#pv-'+a.key),value:root.querySelector(`[data-value="${a.key}"]`)}));
   const spirals=model.coils.map(([x,y])=>coilPoints(x,y));
   const scenes=shapes.map(({key})=>{
     const el=root.querySelector(`[data-shape="${key}"]`);
-    return {key,el,canvas:el.querySelector('canvas'),buttons:[...el.querySelectorAll('[data-coil]')],outline:model.plates[key].outline,
+    return {key,el,canvas:el.querySelector('canvas'),readings:[...el.querySelectorAll('[data-reading]')],outline:model.plates[key].outline,
       boardTop:ringPoints(12.1,0),boardLow:ringPoints(12.1,-.8),coils:spirals,centers:model.coils,inside:makeMask(model.plates[key].outline),texture:null};
   });
   const peakLabel=root.querySelector('[data-maximum]'),excitation=root.querySelector('[data-excitation]');
   function frame(){
     pending=0;
     if(dirty){
-      results=evaluatePose(model,pose,mode==='bare'?-1:drive);
+      const results=evaluatePose(model,pose,mode==='bare'?-1:'ring');
       const change=mode==='change';
-      if(change && !restFields.has(drive)){
+      if(change && !restFields){
         const atRest=axes.every(({key})=>pose[key]===rest[key]);
-        const ref=atRest?results:evaluatePose(model,rest,drive);
-        restFields.set(drive,Object.fromEntries(shapes.map(({key})=>[key,ref[key].currents.map(p=>Math.hypot(p[2],p[3]))])));
+        const ref=atRest?results:evaluatePose(model,rest,'ring');
+        restFields=Object.fromEntries(shapes.map(({key})=>[key,ref[key].currents.map(p=>Math.hypot(p[2],p[3]))]));
       }
       let peak=0,maxColor=0;
       for(const scene of scenes){
         scene.values=results[scene.key].currents.map((p,k)=>{
           const magnitude=Math.hypot(p[2],p[3]);
-          const value=change?magnitude-restFields.get(drive)[scene.key][k]:magnitude;
+          const value=change?magnitude-restFields[scene.key][k]:magnitude;
           peak=Math.max(peak,magnitude);maxColor=Math.max(maxColor,Math.abs(value));return value;
         });
       }
@@ -402,15 +451,7 @@ function install(root,model) {
         const r=results[scene.key];
         scene.delta=r.delta_nH;
         scene.texture=mode==='bare'?null:currentTexture(r.currents,scene.outline,scene.inside,model.fieldStep_mm,peak,scene.values,maxColor,change);
-        scene.buttons.forEach((button,i)=>{
-          const val=signed(r.delta_nH[i]);
-          button.style.setProperty('--bead',beadColor(r.delta_nH[i]));
-          button.title='C'+(i+1)+': '+val+' nH';
-          button.querySelector('[data-reading]').textContent=val;
-          button.setAttribute('aria-pressed',String(i===drive));
-          button.toggleAttribute('data-driven',isDriven(drive,i));
-          button.setAttribute('aria-label',`Drive coil ${i+1}. Inductance change ${val} nanohenries.`);
-        });
+        scene.readings.forEach((reading,i)=>{reading.textContent=signed(r.delta_nH[i]);});
       }
       root.querySelector('.pv-legend').style.display=mode==='bare'?'none':'flex';
       root.querySelector('[data-field-name]').textContent=change?'Change in sheet current Δ|K|':'Sheet current |K|';
@@ -419,11 +460,11 @@ function install(root,model) {
       peakLabel.textContent=(change && maxColor?'+':'')+formatted(maxColor/1000,2)+' kA/m';
       const scaleNote=change?'Red shows an increase in |K| and blue a decrease at matching points on the plate. Both maps share a symmetric logarithmic scale, linear within ±0.05 kA/m.':
         mode==='current'?'Arrows follow the induced current. Both maps use the same square-root color scale.':'';
-      const source=drive==='ring'?'C1–C6 each carry 1 A in phase':'C'+(drive+1)+' carries 1 A';
-      excitation.textContent=`${mode==='bare'?'':source+' for the field map. '}Each ΔL bead gives that coil’s independent change from rest at a 1.5 mm gap. ${scaleNote}`;
+      const source=mode==='bare'?'':'C1–C6 each carry 1 A in phase for the field map. ';
+      excitation.textContent=`${source}Each bead shows its coil’s individual ΔL from the level 1.5 mm reference. ${scaleNote}`;
       dirty=false;
     }
-    for(const scene of scenes) drawScene(scene.canvas,scene,pose,camera,drive,mode!=='bare');
+    for(const scene of scenes) drawScene(scene.canvas,scene,pose,camera,mode!=='bare');
   }
   function schedule(physics=false){dirty ||= physics;if(!pending) pending=requestAnimationFrame(frame);}
   function synchronizeInputs(){
@@ -437,36 +478,21 @@ function install(root,model) {
     synchronizeInputs();schedule(true);
   });
   function zoom(factor){camera.zoom=Math.max(.65,Math.min(2.5,camera.zoom*factor));schedule();}
-  function orbit(dx,dy){camera.azimuth+=dx;camera.elevation=Math.max(-1.45,Math.min(1.45,camera.elevation+dy));schedule();}
-  const driveSelect=root.querySelector('[data-drive]');
-  function selectDrive(value){
-    drive=value==='ring'?'ring':Number(value);
-    driveSelect.value=String(drive);
-    schedule(true);
-  }
-  driveSelect.addEventListener('change',()=>selectDrive(driveSelect.value));
+  function orbit(dx,dy){camera.azimuth+=dx;camera.elevation=Math.max(-Math.PI/2,Math.min(Math.PI/2,camera.elevation+dy));schedule();}
   root.querySelector('[data-field]').addEventListener('change',e=>{mode=e.target.value;schedule(true);});
   root.querySelector('[data-action=pose]').addEventListener('click',()=>{Object.assign(pose,rest);synchronizeInputs();schedule(true);});
   root.querySelector('[data-action=view]').addEventListener('click',()=>{Object.assign(camera,initialCamera);schedule();});
   root.querySelector('[data-action=in]').addEventListener('click',()=>zoom(1.22));
   root.querySelector('[data-action=out]').addEventListener('click',()=>zoom(1/1.22));
   for(const scene of scenes){
-    scene.buttons.forEach((b,i)=>b.addEventListener('click',()=>selectDrive(i)));
     const c=scene.canvas,pointers=new Map();
-    let tap=null;
-    const beadAt=(e)=>{
-      const box=c.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
-      return (scene.beads||[]).findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<(box.width<200?10:13));
-    };
     c.addEventListener('pointerdown',e=>{
       if(e.pointerType==='mouse' && e.button!==0) return;
-      tap=pointers.size?null:[e.clientX,e.clientY,beadAt(e)];
       c.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);
     });
     c.addEventListener('pointermove',e=>{
       const prev=pointers.get(e.pointerId);
-      if(!prev){const i=beadAt(e);c.title=i<0?'':scene.buttons[i].title;return;}
-      if(tap && Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>4) tap=null;
+      if(!prev)return;
       const next=[e.clientX,e.clientY];
       if(pointers.size===1) orbit((next[0]-prev[0])*.009,(next[1]-prev[1])*.009);
       else if(pointers.size===2){
@@ -475,10 +501,6 @@ function install(root,model) {
         if(a>1 && b>1)zoom(b/a);
       }
       pointers.set(e.pointerId,next);
-    });
-    c.addEventListener('pointerup',e=>{
-      if(tap && tap[2]>=0 && beadAt(e)===tap[2])selectDrive(tap[2]);
-      tap=null;
     });
     for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,e=>pointers.delete(e.pointerId));
     c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-1,Math.min(1,-e.deltaY*.002))));},{passive:false});

@@ -125,16 +125,19 @@ footer {
 }
 .project-header h1 {
   font-size: clamp(2.6rem, 5.2vw, 4.3rem);
+  line-height: 1;
   margin: 0;
   max-width: 100%;
   vertical-align: middle;
 }
 .tagline {
+  display: block;
   margin: 14px 0 0;
   font-weight: 500;
   font-size: clamp(1.15rem, 2vw, 1.48rem);
   line-height: 1.35;
 }
+.tagline span { display: block; }
 .byline {
   margin: 19px 0 0;
   font-size: 1.05rem;
@@ -252,7 +255,7 @@ figcaption span {
   font-size: 0.87rem;
 }
 .section {
-  padding-block: clamp(52px, 5.5vw, 84px);
+  padding-block: clamp(38px, 4.5vw, 62px);
 }
 .section-head {
   display: grid;
@@ -291,10 +294,99 @@ figcaption span {
   width: 25px;
   flex: none;
 }
-#principle-demo {
+#principle {
+  padding-block: clamp(24px, 3vw, 40px);
+}
+#principle .section-head {
+  align-items: center;
+  margin-bottom: 14px;
+}
+#principle .section-head h2 {
+  font-size: clamp(1.7rem, 3.1vw, 2.7rem);
+}
+.ep-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 8px clamp(14px, 3vw, 40px);
+  margin-bottom: 12px;
+}
+.ep-control-head, .ep-control-body {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ep-control-head {
+  font-size: .88rem;
+  font-weight: 600;
+}
+.ep-control-head span {
+  color: #914223;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ep-controls button {
   border: 1px solid var(--rule);
-  border-radius: 7px;
-  padding: clamp(10px, 2.7vw, 36px);
+  border-radius: 4px;
+  height: 32px;
+  cursor: pointer;
+}
+.ep-control-body button {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: white;
+  width: 32px;
+  flex: none;
+}
+.ep-control-body button svg { width: 11px; height: 11px; fill: currentColor; }
+.ep-control-body input { margin: 0; min-width: 0; flex: 1; accent-color: #9c5032; }
+.ep-reset { padding-inline: 12px; background: transparent; color: var(--ink); font-size: .84rem; }
+.ep-reset:hover { background: #edece7; }
+.ep-pair, .ep-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ep-pair { gap: clamp(8px, 1.6vw, 20px); }
+.ep-config {
+  --ep-line: #3e6657;
+  min-width: 0;
+  background: #f4f6f1;
+  border: 1px solid #c8d2c7;
+  border-top: 3px solid var(--ep-line);
+  border-radius: 6px;
+  padding: clamp(10px, 1.2vw, 17px);
+}
+.ep-edge { --ep-line: #984725; background: #faf4ee; border-color: #dfc9ba; border-top-color: var(--ep-line); }
+.ep-card-head { display: flex; align-items: flex-start; gap: 4px 10px; justify-content: space-between; }
+.ep-card-head h3 { font-weight: 650; font-size: clamp(.94rem, 1.4vw, 1.2rem); line-height: 1.2; margin: 0; }
+.ep-size { font-size: .8rem; color: var(--muted); }
+.ep-reading { white-space: nowrap; color: var(--ep-line); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.ep-drawing { display: block; width: 100%; height: clamp(140px, 20vh, 190px); }
+.ep-charts { gap: 8px; border-top: 1px solid var(--rule); padding-top: 6px; }
+.ep-chart { min-width: 0; color: var(--ep-line); }
+.ep-chart svg { width: 100%; height: clamp(113px, 15vh, 135px); display: block; overflow: visible; }
+.ep-chart text { fill: #434a43; font: 11px 'DM Sans', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.ep-chart .ep-axis-title { fill: #292f2b; font-weight: 650; font-size: 12px; }
+.ep-note { margin: 8px 0 0; font-size: .83rem; color: var(--muted); }
+@media (max-width: 720px) {
+  .ep-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; }
+  .ep-controls .ep-reset { grid-column: 1 / -1; justify-self: end; height: 26px; }
+  .ep-charts { grid-template-columns: 1fr; gap: 4px; }
+  .ep-chart svg { height: 88px; }
+  .ep-drawing { height: clamp(80px, 20vw, 145px); }
+  .ep-card-head { display: block; }
+  .ep-reading { margin-top: 2px; }
+  .ep-card-head h3 { font-size: clamp(.84rem, 3.4vw, 1rem); }
+  .ep-chart text { font-size: 10px; }
+  .ep-chart .ep-axis-title { font-size: 11px; }
+  .ep-control-head { font-size: .8rem; flex-wrap: wrap; gap: 1px 5px; }
+  .ep-size { font-size: .74rem; }
+}
+@media (max-width: 400px) {
+  #principle.wrap { padding: 16px 12px; }
+  .ep-config { padding: 8px 6px; }
 }
 .compact {
   display: block;

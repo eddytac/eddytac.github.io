@@ -1,12 +1,21 @@
 // Interactive finite-plate comparison. Both bodies move rigidly over fixed coils.
 // Each grid uses its own rest pose, L(x,z) - L(0,1.5 mm), in nanohenries.
-const SVG_WIDTH = 300;
-const COIL_X = 149;
-const COIL_Y = 109;
-const SCALE_X = 11.3;
-const SCALE_Z = 25;
-const PLATE_DEPTH_X = 16;
-const PLATE_DEPTH_Y = 28;
+// Orthographic isometric projection, in SVG units per physical millimeter.
+// The copper surface of the PCB is z=0; "gap" is the plate's underside.
+const scale = 12;
+const isoX = scale / Math.sqrt(2);
+const isoY = scale / Math.sqrt(6);
+const isoZ = scale * Math.sqrt(2 / 3);
+const origin = [136, 91];
+const plateThickness = 0.3;
+
+function project(x, y, z = 0) {
+  return [isoX * (x - y), -isoY * (x + y) - isoZ * z];
+}
+
+function polygon(corners) {
+  return corners.map(point => project(...point).map(v => v.toFixed(3)).join(",")).join(" ");
+}
 
 function number(value, digits = 1, signed = false) {
   const magnitude = Math.abs(value).toFixed(digits);
@@ -15,66 +24,59 @@ function number(value, digits = 1, signed = false) {
 }
 
 function coilWinding() {
-  const points = [];
-  // Fewer drawn turns keep the schematic readable on phones. The modeled
-  // coil has 11 turns per layer, with a 2.85-mm outer copper radius.
-  for (let i = 0; i <= 360; i++) {
-    const fraction = i / 360;
-    const angle = fraction * 5 * 2 * Math.PI;
-    const r = 0.8 + fraction * (2.85 - 0.8);
-    const y = r * Math.sin(angle);
-    points.push(`${(COIL_X + SCALE_X * r * Math.cos(angle) + y * PLATE_DEPTH_X / 4.5).toFixed(2)},${(COIL_Y + y * PLATE_DEPTH_Y / 4.5).toFixed(2)}`);
-  }
-  return points.join(" ");
+  // Filaments from the PEC source: 11 turn centers per layer, r=0.8…2.8 mm.
+  // Render each 0.10 mm track in the plane before applying the shared camera.
+  const turns = Array.from({length: 11}, (_, i) =>
+    `<circle r="${(0.8 + i * 0.2).toFixed(2)}"/>`).join("");
+  const plane = `matrix(${isoX} ${-isoY} ${-isoX} ${-isoY} 0 0)`;
+  return [0.7825, 0.5475, 0.2535, 0.0175].map((depth, i) =>
+    `<g transform="translate(0 ${isoZ * depth})">
+       <g data-winding-layer transform="${plane}" fill="none" stroke="${i === 3 ? "#75401d" : "#bea987"}"
+          stroke-width="0.1">${turns}</g>
+     </g>`).join("");
 }
 
 function schematic(kind, winding) {
-  const isEdge = kind === "edge";
-  const left = isEdge ? 0 : -6.3 * SCALE_X;
-  const right = 6.3 * SCALE_X;
-  const a = left - PLATE_DEPTH_X, b = right - PLATE_DEPTH_X;
-  const c = right + PLATE_DEPTH_X, d = left + PLATE_DEPTH_X;
-  return `<svg class="ep-drawing" viewBox="0 0 ${SVG_WIDTH} 151" role="img" aria-label="${isEdge ? "Conductive plate edge initially above the center of a fixed coil" : "Conductive plate initially covering the entire fixed coil"}">
-    <defs><linearGradient id="ep-metal-${kind}" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#ca805e"/><stop offset=".5" stop-color="#e4b494"/><stop offset="1" stop-color="#c97c56"/></linearGradient></defs>
-    <g transform="translate(${COIL_X} ${COIL_Y}) matrix(${SCALE_X} 0 ${PLATE_DEPTH_X/4.5} ${PLATE_DEPTH_Y/4.5} 0 0)">
-      <circle cy=".56" r="3.5" fill="#bec3b9" stroke="#788476" stroke-width=".07"/>
-      <circle r="3.5" fill="#e2e5dc" stroke="#97a08e" stroke-width=".08"/>
+  const edge = kind === "edge";
+  const x0 = edge ? 0 : -6.3, x1 = 6.3, y0 = -4.5, y1 = 4.5;
+  const top = [[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y]) => [x,y,plateThickness]);
+  const front = [[x0,y0,0],[x1,y0,0],top[1],top[0]];
+  const left = [[x0,y1,0],[x0,y0,0],top[0],top[3]];
+  return `<svg class="ep-drawing" viewBox="0 0 272 172" role="img"
+      aria-label="${edge ? "The straight edge starts over the fixed coil center" : "The conductive plate starts centered over the fixed coil"}. Plate, winding and gap share one isometric scale.">
+    <g transform="translate(${origin.join(" ")})">
+      ${winding}
+      <g data-plate stroke="#8b5237" stroke-width=".85" stroke-linejoin="round">
+        <polygon points="${polygon(front)}" fill="#bd7b54"/>
+        <polygon points="${polygon(left)}" fill="#a86948"/>
+        <polygon points="${polygon(top)}" fill="#dc9e74" fill-opacity=".57"/>
+
+      </g>
+      <path data-center-guide fill="none" stroke="#474f49" stroke-width="1" stroke-dasharray="2 2"/>
+      <circle r="1.65" fill="#474f49"/>
     </g>
-    <polyline points="${winding}" fill="none" stroke="#8c6532" stroke-width="1.6" stroke-linecap="round"/>
-    <g data-plate stroke-linejoin="round">
-      <path d="M${a},-28 H${b} L${c},28 H${d} Z" fill="url(#ep-metal-${kind})" fill-opacity=".83" stroke="#88492f" stroke-width="1.25"/>
-      <path d="M${d},28 H${c} v3.7 H${d} Z" fill="#ad6648" stroke="#88492f" stroke-width="1"/>
-      <path d="M${a},-28 L${d},28 v3.7 L${a},-24.3 Z" fill="#a66042" stroke="#88492f" stroke-width="1"/>
-      <path d="M${b-13},-21 h9 m-7,3 h5 M${d+7},22 h9" fill="none" stroke="#9b5e43" stroke-width=".85"/>
-      ${isEdge ? `<path d="M${a},-25 L${d},31" fill="none" stroke="#713821" stroke-width="2.6"/><circle cx="0" cy="3" r="2.4" fill="#713821" stroke="#fff" stroke-width=".8"/>` : ""}
-    </g>
-    <path data-center-guide fill="none" stroke="#3b4c44" stroke-width="1" stroke-dasharray="2 2"/>
-    <circle cx="${COIL_X}" cy="${COIL_Y}" r="2.6" fill="#27362e" stroke="#f7f6f2" stroke-width="1"/>
-    <path d="M${COIL_X-2},${COIL_Y+3} l-15,25 h-12" fill="none" stroke="#68766c" stroke-width=".9"/>
-    <text x="${COIL_X-33}" y="${COIL_Y+32}" text-anchor="end">Coil</text>
-    ${isEdge ? '<path data-edge-leader fill="none" stroke="#713821" stroke-width="1"/><text x="28" y="25" fill="#713821">Sensing edge</text>' : ""}
   </svg>`;
 }
 
-function chart(label) {
+function chart(horizontalLabel) {
   return `<div class="ep-chart">
-    <div class="ep-chart-title">${label}</div>
-    <svg viewBox="0 0 276 112" role="img" aria-label="${label}, simulated inductance change in nanohenries">
+    <svg role="img" aria-label="Simulated inductance change in nanohenries versus ${horizontalLabel}">
       <g data-guides></g>
-      <polyline data-curve fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-      <line data-cursor y2="83" stroke="#828984" stroke-dasharray="3 3"/>
-      <circle data-dot r="4" fill="currentColor" stroke="#f7f6f2" stroke-width="1.6"/>
+      <polyline data-curve fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <line data-cursor stroke="#778078" stroke-dasharray="2 2"/>
+      <circle data-dot r="3.5" fill="currentColor" stroke="white" stroke-width="1.2"/>
     </svg>
   </div>`;
 }
 
 function configuration(kind, heading, winding) {
-  return `<div class="ep-config ep-${kind}" data-config="${kind}">
-    <h3>${heading}</h3>
+  const size = kind === "full" ? "12.6 × 9 mm" : "6.3 × 9 mm";
+  return `<article class="ep-config ep-${kind}" data-config="${kind}">
+    <header class="ep-card-head"><div><h3>${heading}</h3><span class="ep-size">Plate · ${size}</span></div>
+      <div class="ep-reading">ΔL <strong data-reading>0.0 nH</strong></div></header>
     ${schematic(kind, winding)}
-    <div class="ep-reading"><span>ΔL</span> <strong data-reading>0.0 nH</strong></div>
-    ${chart("Gap (mm)")}${chart("Lateral travel (mm)")}
-  </div>`;
+    <div class="ep-charts">${chart("gap z in millimeters")}${chart("lateral travel x in millimeters")}</div>
+  </article>`;
 }
 
 function control(id, label, value, min, max) {
@@ -119,89 +121,57 @@ function limits(a, b) {
   return [Math.floor(min / step) * step, Math.ceil(max / step) * step || (min === 0 ? step : 0)];
 }
 
-function tickLabel(value) {
-  return Math.abs(value) < 1000 ? number(value,0) : number(value / 1000, Number.isInteger(value/1000) ? 0 : 1) + "k";
-}
-
 function drawChart(svg, axis, values, position, value, domain, isGap) {
   const [lo, hi] = domain;
+  const [width, height] = svg.viewBox.baseVal.width ? [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height] : [220, 115];
+  const narrow = width < 170;
+  const left = narrow ? 30 : 51, right = width - 10;
+  const top = narrow ? 22 : 10, bottom = height - 33;
   const xMin = axis[0], xMax = axis[axis.length - 1];
-  const px = x => 50 + (x-xMin)/(xMax-xMin)*213;
-  const py = y => 8 + (hi-y)/(hi-lo)*75;
-  const gridKey = domain.join(",") + (isGap ? "z" : "x");
-  if (svg.dataset.grid !== gridKey) {
-    const yTicks = [lo,hi];
-    if (lo<0 && hi>0 && Math.min(py(0)-8,83-py(0))>14) yTicks.push(0);
+  const px = x => left + (x - xMin) / (xMax - xMin) * (right - left);
+  const py = y => bottom - (y - lo) / (hi - lo) * (bottom - top);
+  const key = [width,height,lo,hi].join(",");
+  if (svg.dataset.grid !== key) {
+    const yTicks = [lo, hi];
+    if (lo < 0 && hi > 0 && Math.min(py(0)-top, bottom-py(0)) > 12) yTicks.push(0);
     const xTicks = isGap ? [xMin,xMax] : [xMin,0,xMax];
-    svg.querySelector("[data-guides]").innerHTML = yTicks.map(y =>
-      `<line x1="50" x2="263" y1="${py(y)}" y2="${py(y)}" stroke="${y === 0 ? "#929890" : "#d1d4cb"}" stroke-dasharray="${y === 0 ? "3 3" : "none"}"/><text class="ep-ytick" x="48" y="${py(y)+5}" text-anchor="end">${tickLabel(y)}</text>`
-    ).join("") + xTicks.map(x => `<text x="${px(x)}" y="105" text-anchor="middle">${number(x,isGap ? 1 : 0)}</text>`).join("");
-    svg.dataset.grid = gridKey;
+    const yTitle = narrow ? 'x="0" y="11"' :
+      `transform="translate(10,${(top+bottom)/2}) rotate(-90)" text-anchor="middle"`;
+    svg.querySelector("[data-guides]").innerHTML =
+      yTicks.map(y => `<path d="M${left-3},${py(y)} H${right}" fill="none" stroke="#d0d4cb"/>
+        <text x="${left-4}" y="${py(y)+3}" text-anchor="end">${number(y,0)}</text>`).join("") +
+      `<path d="M${left},${top} V${bottom} H${right}" stroke="#7e857b" fill="none"/>
+       <text class="ep-axis-title" ${yTitle}>ΔL (nH)</text>
+       <text class="ep-axis-title" x="${(left+right)/2}" y="${height-2}" text-anchor="middle">${isGap ? "Gap z (mm)" : "Travel x (mm)"}</text>` +
+      xTicks.map(x => `<path d="M${px(x)},${bottom} v3" stroke="#7e857b"/>
+        <text x="${px(x)}" y="${bottom+14}" text-anchor="middle">${number(x,isGap ? 1 : 0)}</text>`).join("");
+    svg.dataset.grid = key;
   }
-  svg.querySelector("[data-curve]").setAttribute("points", axis.map((x,i)=>`${px(x)},${py(values[i])}`).join(" "));
+  svg.querySelector("[data-curve]").setAttribute("points",axis.map((x,i) => `${px(x)},${py(values[i])}`).join(" "));
   const cursor = svg.querySelector("[data-cursor]");
-  cursor.setAttribute("x1",px(position)); cursor.setAttribute("x2",px(position)); cursor.setAttribute("y1",py(value));
+  cursor.setAttribute("x1",px(position)); cursor.setAttribute("x2",px(position));
+  cursor.setAttribute("y1",py(value)); cursor.setAttribute("y2",bottom);
   const dot = svg.querySelector("[data-dot]");
   dot.setAttribute("cx",px(position)); dot.setAttribute("cy",py(value));
 }
 
-const styles = `<style>
-  #principle-demo{--ep-ink:#191d20;--ep-copper:#a1482d;--ep-green:#446356;--ep-rule:#d2d4ca;color:var(--ep-ink);font-family:inherit}
-  #principle-demo *{box-sizing:border-box}
-  #principle-demo .ep-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,42px)}
-  #principle-demo .ep-controls{row-gap:8px;padding-bottom:clamp(15px,2vw,24px);margin-bottom:clamp(15px,2vw,23px);border-bottom:1px solid var(--ep-rule)}
-  #principle-demo .ep-control-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.94rem;font-weight:600}
-  #principle-demo [data-value]{font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ep-copper)}
-  #principle-demo .ep-control-body{display:flex;gap:10px;align-items:center;margin-top:7px}
-  #principle-demo input{display:block;min-width:0;flex:1;height:28px;margin:0;accent-color:var(--ep-copper);cursor:pointer}
-  #principle-demo button{display:grid;place-items:center;flex:none;width:33px;height:32px;padding:0;border:0;border-radius:4px;background:var(--ep-ink);color:white;cursor:pointer}
-  #principle-demo button:hover{background:#424946}
-  #principle-demo .ep-reset{grid-column:1/-1;justify-self:end;width:auto;padding:0 12px;background:transparent;color:var(--ep-ink);border:1px solid var(--ep-rule);font-size:.85rem}
-  #principle-demo .ep-reset:hover{background:#f0f0ea}
-  #principle-demo button svg{width:12px;height:12px;fill:currentColor}
-  #principle-demo button:focus-visible,#principle-demo input:focus-visible{outline:2px solid var(--ep-copper);outline-offset:2px}
-  #principle-demo .ep-config{min-width:0;--ep-line:var(--ep-green)}
-  #principle-demo .ep-edge{--ep-line:var(--ep-copper)}
-  #principle-demo .ep-config h3{border:0;padding:0;margin:0;letter-spacing:normal;font:inherit;font-weight:650;font-size:clamp(.95rem,1.5vw,1.15rem);color:var(--ep-ink)}
-  #principle-demo .ep-drawing,#principle-demo .ep-chart svg{display:block;width:100%;height:auto}
-  #principle-demo .ep-drawing text,#principle-demo .ep-chart text{font:12px system-ui,sans-serif;fill:#4d5550}
-  #principle-demo .ep-reading{display:flex;justify-content:space-between;align-items:baseline;border-block:1px solid var(--ep-rule);padding:8px 0;color:var(--ep-line);font-size:.94rem;font-variant-numeric:tabular-nums}
-  #principle-demo .ep-reading strong{font-weight:650}
-  #principle-demo .ep-chart{margin-top:14px;color:var(--ep-line)}
-  #principle-demo .ep-chart-title{font-size:.86rem;font-weight:600;color:var(--ep-ink)}
-  #principle-demo .ep-note{margin:14px 0 0;color:#515952;font-size:.82rem;line-height:1.5}
-  @media(max-width:680px){
-    #principle-demo{padding-inline:clamp(6px,1.6vw,12px)}
-    #principle-demo .ep-pair{gap:clamp(8px,2vw,13px)}
-    #principle-demo .ep-control-head{display:grid;gap:2px;font-size:.86rem}
-    #principle-demo .ep-control-body{gap:4px;margin-top:3px}
-    #principle-demo .ep-control-body button{width:27px;height:29px}
-    #principle-demo .ep-config h3{font-size:clamp(12px,3.2vw,16px)}
-    #principle-demo .ep-drawing text{font-size:clamp(18px,5vw,22px)}
-    #principle-demo .ep-chart text{font-size:clamp(18px,5.5vw,24px)}
-    #principle-demo .ep-chart text.ep-ytick{font-size:clamp(16px,4.3vw,20px)}
-    #principle-demo .ep-chart{margin-top:10px}
-    #principle-demo .ep-reading,#principle-demo .ep-chart-title{font-size:clamp(12px,3.2vw,15px)}
-  }
-</style>`;
-
 function mount(root, data) {
   const {x_mm:xAxis, z_mm:zAxis, full_nH:fullGrid, edge_nH:edgeGrid} = data;
   const winding = coilWinding();
-  root.innerHTML = styles + `<div class="ep-controls ep-pair">
+  root.innerHTML = `<div class="ep-controls">
     ${control("gap","Vertical gap",1.5,zAxis[0],zAxis.at(-1))}
     ${control("lateral","Lateral travel",0,xAxis[0],xAxis.at(-1))}
     <button type="button" class="ep-reset">Reset position</button>
     </div><div class="ep-pair">
-    ${configuration("full","Full coverage at rest",winding)}
-    ${configuration("edge","Edge over coil at rest",winding)}</div>
-    <p class="ep-note">Each graph shows the simulated change in inductance (ΔL, in nH) from the rest position, with a 1.5 mm gap and zero lateral travel. Each curve holds the other slider at its selected value.</p>`;
+    ${configuration("full","Full coverage",winding)}
+    ${configuration("edge","Edge over coil",winding)}</div>
+    <p class="ep-note">ΔL is relative to the 1.5 mm rest gap and zero lateral travel. The curves share scales across both cards.</p>`;
   const qs = selector => root.querySelector(selector);
   const positions = {gap:1.5,lateral:0};
   const controls = {};
   const panels = [...root.querySelectorAll("[data-config]")].map(el => ({
     el, plate:el.querySelector("[data-plate]"), center:el.querySelector("[data-center-guide]"),
-    leader:el.querySelector("[data-edge-leader]"), readout:el.querySelector("[data-reading]"),
+    readout:el.querySelector("[data-reading]"),
     charts:[...el.querySelectorAll(".ep-chart svg")],
   }));
 
@@ -211,13 +181,13 @@ function mount(root, data) {
     const responses = [slices(fullGrid,xi,zi), slices(edgeGrid,xi,zi)];
     const gapDomain = limits(responses[0].gap,responses[1].gap);
     const lateralDomain = limits(responses[0].lateral,responses[1].lateral);
-    const dx = COIL_X + SCALE_X*x;
-    const dy = COIL_Y - SCALE_Z*z - 3.7;
-    panels.forEach(({plate,center,leader,readout,charts},i) => {
+    const [dx, dy] = project(x, 0, z);
+    panels.forEach(({plate,center,readout,charts},i) => {
       const {gap,lateral,value} = responses[i];
       plate.setAttribute("transform",`translate(${dx},${dy})`);
-      center.setAttribute("d",`M${COIL_X},${dy+3.7} V${COIL_Y}`);
-      if (leader) leader.setAttribute("d",`M72,29 L${dx-8},${dy-11}`);
+      // This guide is fixed over the coil. Draw it only while metal is overhead.
+      const left = x + (i === 0 ? -6.3 : 0);
+      center.setAttribute("d", left <= 0 && x + 6.3 >= 0 ? `M0,0 V${-isoZ*z}` : "");
       readout.textContent = number(value,1,true) + " nH";
       drawChart(charts[0],zAxis,gap,z,value,gapDomain,true);
       drawChart(charts[1],xAxis,lateral,x,value,lateralDomain,false);
@@ -281,6 +251,13 @@ function mount(root, data) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopMotion();
   });
+  const resizePlots = new ResizeObserver(entries => {
+    for (const {target, contentRect} of entries) {
+      target.setAttribute("viewBox", `0 0 ${contentRect.width} ${contentRect.height}`);
+    }
+    draw();
+  });
+  panels.forEach(({charts}) => charts.forEach(chart => resizePlots.observe(chart)));
   draw();
 }
 

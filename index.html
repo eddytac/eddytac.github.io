@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#faf9f6" />
-    <title>EddyTac: A Thin, Low-Cost Six-Axis Tactile Sensor</title>
+    <title>EddyTac: A Thin Six-Axis Inductive Tactile Sensor Using Oriented Plate Edges over Coplanar Coils</title>
     <meta
       name="description"
       content="EddyTac is a thin six-axis inductive tactile sensor. Explore the conductive plate and coils, the fabrication process, and a recorded six-axis test."
@@ -36,14 +36,18 @@
     <main>
       <section id="overview" class="hero wrap" aria-labelledby="project-title">
         <header class="project-header">
-          <h1 id="project-title" class="logotype">
+          <h1 id="project-title" aria-label="EddyTac: A Thin Six-Axis Inductive Tactile Sensor Using Oriented Plate Edges over Coplanar Coils">
+            <span class="logotype">
             <img class="brand-icon" src="assets/eddytac-mark.svg" alt="" /><img
               class="brand-name"
               src="assets/eddytac-wordmark.svg"
               alt="EddyTac"
             />
+            </span>
+            <span class="tagline">A Thin Six-Axis Inductive Tactile Sensor
+              <span>Using Oriented Plate Edges over Coplanar Coils</span>
+            </span>
           </h1>
-          <p class="tagline">A thin, low-cost six-axis tactile sensor</p>
           <p class="byline">
             Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III
           </p>
@@ -129,13 +133,10 @@
       <section id="principle" class="section wrap" aria-labelledby="principle-title">
         <div class="section-head">
           <div>
-            <p class="eyeline"><span class="short-rule"></span>Sensing principle</p>
             <h2 id="principle-title">An edge across a coil.</h2>
           </div>
           <p>
-            At rest, one conductive plate fully covers its coil. The other places a straight edge over
-            its coil center. Move both conductive plates up and down or slide them sideways to compare
-            the two inductance responses.
+            Both plates move over identical coils with 11 turns per layer and a 5.7 mm outer winding diameter.
           </p>
         </div>
         <div id="principle-demo"></div>
@@ -149,15 +150,17 @@
         <div class="section-head">
           <div><h2 id="pose-title">Hexagon and three-blade plates</h2></div>
           <p>
-            Move or tilt both conductive plates over the same coil array. Compare each coil’s change in
-            inductance and select a coil to see the currents it induces in each plate.
+            Move or tilt both conductive plates over the same coil array. The beads show each coil’s
+            inductance change as the current distribution shifts across the plates.
           </p>
         </div>
         <div id="pose-demo"></div>
         <p class="pose-model-note">
-          The model uses Ankush K. Dhawan’s thin-sheet PEC solver. The hexagon’s six edge midpoints lie
-          over the outer coil centers at rest. The three-blade outline comes from the EddyTac plate CAD.
-          For visibility, the maps project the modeled underside current onto the visible face.
+          <strong>Simulation method.</strong> Each coil produces a magnetic field from four winding layers.
+          A Fourier solver computes the current that cancels the normal field on a thin, perfectly conducting
+          plate. Magnetic reciprocity gives the change in coil inductance. The single-coil plots interpolate
+          solutions at sampled gaps and lateral positions. For six-axis motion, the browser combines
+          precomputed solutions from a 0.125 mm mesh. The maps project the underside current onto the visible face.
         </p>
         <figure class="current-reference" aria-labelledby="current-reference-caption">
           <svg width="0" height="0" aria-hidden="true" class="reference-source">
