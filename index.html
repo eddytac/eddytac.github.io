@@ -52,6 +52,21 @@
             Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III
           </p>
           <p class="equal"><sup>*</sup>Equal contribution</p>
+          <nav class="resources" aria-label="Paper resources">
+            <!-- arXiv slot: add href="https://arxiv.org/abs/..." when the preprint is posted. -->
+            <a class="resource" data-resource="arxiv"
+              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6.3 8h4.4 M6.3 10.5h4.4" /></svg
+              >arXiv</a
+            >
+            <span class="resource is-soon"
+              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 1.8 8l3.7 4 M10.5 4l3.7 4-3.7 4" /></svg
+              >Code <small>Coming soon</small></span
+            >
+            <span class="resource is-soon"
+              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.2 8 2l6 3.2-6 3.2z M2 8l6 3.2L14 8 M2 10.8 8 14l6-3.2" /></svg
+              >Fabrication guide <small>Coming soon</small></span
+            >
+          </nav>
         </header>
         <p class="overview-summary">
           EddyTac measures three forces and three moments with a single conductive plate suspended in
@@ -106,7 +121,7 @@
                 alt="The built sensor showing the conductive plate through the clear silicone."
               />
             </div>
-            <figcaption>Assembled prototype</figcaption>
+            <figcaption>Assembled prototype <span>Finger color edited</span></figcaption>
           </figure>
         </div>
       </section>
@@ -136,7 +151,8 @@
             <h2 id="principle-title">An edge across a coil.</h2>
           </div>
           <p>
-            Both plates move over identical coils with 11 turns per layer and a 5.7 mm outer winding diameter.
+            Both conductive plates move over the same coil, 6 mm in diameter, with 11 turns on each of its
+            four layers.
           </p>
         </div>
         <div id="principle-demo"></div>
@@ -156,32 +172,13 @@
         </div>
         <div id="pose-demo"></div>
         <p class="pose-model-note">
-          <strong>Simulation method.</strong> Each coil produces a magnetic field from four winding layers.
-          A Fourier solver computes the current that cancels the normal field on a thin, perfectly conducting
-          plate. Magnetic reciprocity gives the change in coil inductance. The single-coil plots interpolate
-          solutions at sampled gaps and lateral positions. For six-axis motion, the browser combines
-          precomputed solutions from a 0.125 mm mesh. The maps project the underside current onto the visible face.
+          <strong>Simulation method.</strong> Each coil produces a magnetic field from its four winding layers.
+          A Fourier solver computes the eddy current that cancels the normal field on a thin, perfectly
+          conducting plate, and magnetic reciprocity gives the change in coil inductance. For six-axis motion,
+          the browser combines solutions precomputed on a 0.125 mm mesh. Against the full solution at 164 poses
+          per coil, its inductance changes agree within 0.4 nH for the hexagonal plate and 0.7 nH for the
+          three-blade plate. The maps project the underside current onto the visible face.
         </p>
-        <figure class="current-reference" aria-labelledby="current-reference-caption">
-          <svg width="0" height="0" aria-hidden="true" class="reference-source">
-            <defs>
-              <image id="current-reference-art" href="assets/eddy-current-reference.svg" width="1440" height="244.8"/>
-            </defs>
-          </svg>
-          <figcaption id="current-reference-caption">Eddy-current change under six individual motions</figcaption>
-          <div class="reference-panels">
-            <svg viewBox="2 0 212 244.8" role="img" aria-label="Current change for +1 mm along x"><use href="#current-reference-art"/></svg>
-            <svg viewBox="214 0 212 244.8" role="img" aria-label="Current change for +1 mm along y"><use href="#current-reference-art"/></svg>
-            <svg viewBox="426 0 212 244.8" role="img" aria-label="Current change for a 1 mm downward translation"><use href="#current-reference-art"/></svg>
-            <svg viewBox="638 0 212 244.8" role="img" aria-label="Current change for +1 degree of roll"><use href="#current-reference-art"/></svg>
-            <svg viewBox="850 0 212 244.8" role="img" aria-label="Current change for +1 degree of pitch"><use href="#current-reference-art"/></svg>
-            <svg viewBox="1062 0 212 244.8" role="img" aria-label="Current change for +1 degree of yaw"><use href="#current-reference-art"/></svg>
-            <svg class="reference-scale" viewBox="1287 0 115 244.8" role="img" aria-label="Signed change in current magnitude, in kiloamperes per meter"><use href="#current-reference-art"/></svg>
-          </div>
-          <p class="pose-model-note">In the original three-blade simulation, the six outer coils carry 1 A each in phase.
-            Red and blue show where the sheet-current magnitude rises and falls relative to rest. The downward
-            reference motion ends at a 0.5 mm center gap.</p>
-        </figure>
         <noscript><p>Enable JavaScript to explore the six-axis simulation.</p></noscript>
       </section>
       <section id="fabrication" class="section wrap fabrication" aria-labelledby="fabrication-title">
@@ -241,8 +238,8 @@
               <h2 id="evaluation-title">Six axes on the test bench.</h2>
             </div>
             <p>
-              Follow the live estimates against an ATI Gamma reference in a held-out gripper-finger trial. The
-              recording and plots play together. Pause or scrub the recording to inspect a load.
+              Follow the live estimates against an ATI Gamma reference during a held-out test session on the
+              bench. The recording and plots play together. Pause or scrub the recording to inspect a load.
             </p>
           </div>
           <div id="trial-player" class="media-pair">
@@ -300,9 +297,38 @@
               <figcaption>Force and moment traces <span>Same recording, 30 fps</span></figcaption>
             </figure>
           </div>
+          <p class="result-lead">
+            <strong>0.33–0.53% of full scale</strong> mean absolute error across the six axes, with a mean
+            <i>R</i><sup>2</sup> of 0.993.
+          </p>
+          <div class="result-table-wrap">
+            <table class="result-table">
+              <caption>Wrench estimation accuracy on the held-out session</caption>
+              <thead>
+                <tr>
+                  <th scope="col" rowspan="2">Axis</th>
+                  <th scope="col" rowspan="2">Training range</th>
+                  <th scope="colgroup" colspan="2">Absolute error (%FS)</th>
+                  <th scope="col" rowspan="2">RMSE</th>
+                  <th scope="col" rowspan="2"><i>R</i><sup>2</sup></th>
+                </tr>
+                <tr>
+                  <th scope="col">Mean</th>
+                  <th scope="col">Max.</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><i>F</i><sub><i>x</i></sub></th><td>−9.3 to 6.6 N</td><td>0.49</td><td>2.91</td><td>0.110 N</td><td>0.989</td></tr>
+                <tr><th scope="row"><i>F</i><sub><i>y</i></sub></th><td>−8.7 to 7.1 N</td><td>0.39</td><td>2.62</td><td>0.089 N</td><td>0.994</td></tr>
+                <tr><th scope="row"><i>F</i><sub><i>z</i></sub></th><td>−34.5 to 0.05 N</td><td>0.53</td><td>3.91</td><td>0.265 N</td><td>0.996</td></tr>
+                <tr><th scope="row"><i>τ</i><sub><i>x</i></sub></th><td>−177 to 208 mN·m</td><td>0.33</td><td>1.96</td><td>1.70 mN·m</td><td>0.996</td></tr>
+                <tr><th scope="row"><i>τ</i><sub><i>y</i></sub></th><td>−187 to 155 mN·m</td><td>0.40</td><td>3.34</td><td>2.09 mN·m</td><td>0.995</td></tr>
+                <tr><th scope="row"><i>τ</i><sub><i>z</i></sub></th><td>−87 to 60 mN·m</td><td>0.50</td><td>2.67</td><td>1.02 mN·m</td><td>0.988</td></tr>
+              </tbody>
+            </table>
+          </div>
           <p class="result-note">
-            <strong>0.33–0.53% of full scale</strong> per-axis mean absolute error on the held-out session.
-            Full scale is the training load span on each axis.
+            Live estimates on the held-out test session. Full scale (FS) is the training load span on each axis.
           </p>
         </div>
       </section>
@@ -318,8 +344,9 @@
             <div class="application-copy">
               <h3>Tracking a stylus</h3>
               <p>
-                A pen writes “EddyTac” on the sensor. The contact wrench gives the position of the pen on the
-                writing surface.
+                An operator writes “EddyTac” with a stylus, one letter at a time, on a gripper-finger sensor.
+                The estimated wrench gives the contact position, drawn while |<i>F</i><sub><i>z</i></sub>| ≥ 1 N.
+                No independent stylus position was recorded.
               </p>
             </div>
             <div class="application-media">
