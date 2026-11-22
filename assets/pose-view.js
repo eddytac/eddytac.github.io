@@ -309,6 +309,80 @@ function drawReadings(ctx,scene,project,w,h) {
   }
 }
 
+function drawHexMotion(ctx,key,mapped,width,height) {
+  // Schematic arrows use the same plate coordinates and projection as the model.
+  // Keep their printed strokes and labels legible across screen sizes and zooms.
+  const center=mapped(0,0,.32);
+  const sx=mapped(1,0,.32),sy=mapped(0,1,.32);
+  const pxPerMm=Math.max(Math.hypot(sx[0]-center[0],sx[1]-center[1]),
+                         Math.hypot(sy[0]-center[0],sy[1]-center[1]));
+  const reach=Math.min(7.7,.29*Math.min(width,height)/pxPerMm);
+  const point=(x,y,z=0)=>mapped(x*reach,y*reach,.32+z*reach);
+  const translation='#873b21',rotation='#343e77',halo='#fffdf7';
+  ctx.save();
+  function stroke(points,color,dash=[]) {
+    trace(ctx,points);ctx.setLineDash(dash);
+    ctx.strokeStyle=halo;ctx.lineWidth=4.7;ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.stroke();ctx.setLineDash([]);
+  }
+  function tip(end,prior,color) {
+    const a=Math.atan2(end[1]-prior[1],end[0]-prior[0]);
+    const wing=s=>[end[0]-8*Math.cos(a+s*.52),end[1]-8*Math.sin(a+s*.52)];
+    stroke([wing(1),end,wing(-1)],color);
+  }
+  function label(p,text,color,sub='') {
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold italic 16px system-ui,sans-serif';
+    const w=ctx.measureText(text).width;
+    const x=Math.max(18,Math.min(width-18,p[0])),y=Math.max(12,Math.min(height-12,p[1]));
+    ctx.lineWidth=4;ctx.strokeStyle=halo;ctx.fillStyle=color;
+    ctx.strokeText(text,x-(sub?3:0),y);ctx.fillText(text,x-(sub?3:0),y);
+    if(sub){
+      ctx.font='bold italic 12px system-ui,sans-serif';
+      ctx.strokeText(sub,x+w/2+1,y+5);ctx.fillText(sub,x+w/2+1,y+5);
+    }
+  }
+  if(key==='tz'){
+    // Opposing arrowheads follow the projected plate rim through the ±yaw sweep.
+    const arc=Array.from({length:45},(_,i)=>{
+      const a=(-50+i*220/44)*radians;
+      return point(.85*Math.cos(a),.85*Math.sin(a));
+    });
+    stroke(arc,rotation);tip(arc[0],arc[2],rotation);tip(arc.at(-1),arc.at(-3),rotation);
+    const mid=arc[22];
+    label([mid[0],mid[1]-13],'θ',rotation,'z');
+  }else{
+    // In both demos the positive translation side moves downward for the paired tilt.
+    const alongX=key==='xty';
+    const local=(along,across,z=0)=>alongX?point(along,across,z):point(across,along,z);
+    const sign=alongX?1:-1;
+    const start=local(0,-sign*.46),end=local(.90,-sign*.46);
+    const axisStart=local(0,-sign*.97),axisEnd=local(0,sign*.97);
+    stroke([axisStart,axisEnd],rotation,[5,4]);
+    if(Math.hypot(axisEnd[0]-axisStart[0],axisEnd[1]-axisStart[1])>8)tip(axisEnd,center,rotation);
+    label([axisEnd[0],axisEnd[1]-12],alongX?'+θ':'−θ',rotation,alongX?'y':'x');
+    stroke([start,end],translation);
+    if(Math.hypot(end[0]-start[0],end[1]-start[1])>6)tip(end,start,translation);
+    label(local(.55,-sign*.76),alongX?'+x':'+y',translation);
+    // A rotation in the board plane has a signed vertical displacement on either side.
+    // The +z/−z labels also express that sign in a top view, where z arrows are foreshortened.
+    for(const side of [-1,1]){
+      const base=local(side*.80,sign*.26),head=local(side*.80,sign*.26,-side*.36);
+      const normalLabel=side<0?'+z':'−z';
+      if(Math.hypot(head[0]-base[0],head[1]-base[1])>5){
+        stroke([base,head],rotation);tip(head,base,rotation);
+        label([head[0]+side*13,head[1]],normalLabel,rotation);
+      }else{
+        // Dot/cross gives the normal direction even when its arrow points into the screen.
+        const topVisible=(sx[0]-center[0])*(sy[1]-center[1])-(sx[1]-center[1])*(sy[0]-center[0])<0;
+        const outOfScreen=(side<0)===topVisible;
+        label(head,(outOfScreen?'⊙ ':'⊗ ')+normalLabel,rotation);
+      }
+    }
+  }
+  ctx.restore();
+}
+
 function drawScene(canvas,scene,pose,camera,showCurrent) {
   const box=canvas.getBoundingClientRect(), w=box.width,h=box.height;
   if(!w || !h) return;
@@ -362,6 +436,7 @@ function drawScene(canvas,scene,pose,camera,showCurrent) {
     }
   }
   if(camera.elevation<0){plate();board();} else {board();plate();}
+  if(scene.key==='hexagon' && scene.motionKey)drawHexMotion(ctx,scene.motionKey,mapped,w,h);
   drawReadings(ctx,scene,project,w,h);
   const origin=project([0,0,0]),start=[w<200?18:25,w<200?26:34],ls=Math.min(18,Math.min(w,h)*.10);
   ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -419,19 +494,25 @@ const style=`<style>
 #pose-demo .pv-note{font-size:.9375rem;color:#4d5951;margin:9px 0 0;line-height:1.45}
 #pose-demo sub{font-size:.72em;line-height:0}
 #pose-demo .pv-sym{font-size:1.0625rem}
-#pose-demo .pv-alias{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 16px;padding:10px 12px;background:#f3f1ec;border:1px solid var(--pv-border);border-radius:6px}
-#pose-demo .pv-alias-title{margin:0;font-size:1rem;color:#38443d}
-#pose-demo .pv-alias-title strong{color:#202723}
-#pose-demo .pv-chips{display:flex;flex-wrap:wrap;gap:6px}
-#pose-demo .pv-chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px 4px 10px;border:1px solid #9aa39a;border-radius:999px;background:#fff;font-size:.95rem;line-height:1.2}
-#pose-demo .pv-chip svg{width:10px;height:10px;fill:currentColor;flex:none}
-#pose-demo .pv-chip-tag{font-size:.875rem;font-weight:600;color:#8b412c}
-#pose-demo .pv-chip[data-kind=blind] .pv-chip-tag{color:#56615a}
+#pose-demo .pv-alias{margin:.6rem 0 0;container-type:inline-size}
+#pose-demo .pv-alias-title{margin:0 0 .4rem;font-size:1rem;font-weight:600;color:#25372c}
+#pose-demo .pv-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#pose-demo .pv-chip{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;padding:6px 2px;border:1px solid #9aa39a;border-radius:5px;background:#f6f6ef;line-height:1.2}
+#pose-demo .pv-chip-sym{font-size:1.125rem;font-weight:650;white-space:nowrap}
+#pose-demo .pv-chip-ring{width:52px;height:52px;display:block}
+#pose-demo .pv-chip-ring svg{width:100%;height:100%;display:block}
+#pose-demo .pv-chip-action{display:inline-flex;align-items:center;gap:5px;font-size:.875rem;font-weight:600}
+#pose-demo .pv-chip-action svg{width:10px;height:10px;fill:currentColor}
+@container (max-width:248px){
+ #pose-demo .pv-chips{grid-template-columns:1fr}
+ #pose-demo .pv-chip{grid-template-columns:42px 1fr auto;align-items:center;gap:5px;padding:2px 7px}
+ #pose-demo .pv-chip-ring{grid-column:1;grid-row:1;width:42px;height:42px}
+ #pose-demo .pv-chip-sym{grid-column:2;grid-row:1;justify-self:start}
+}
 #pose-demo .pv-chip:hover{border-color:#25372c}
-#pose-demo .pv-chip[aria-pressed=true]{background:#25372c;border-color:#25372c;color:#fff}
-#pose-demo .pv-chip[aria-pressed=true] .pv-chip-tag{color:#f3c4a8}
+#pose-demo .pv-chip[data-selected=true]{background:#e7eee4;border-color:#34553f;box-shadow:inset 0 0 0 1px #34553f}
 #pose-demo .pv-alias-status:empty{display:none}
-#pose-demo .pv-alias-status{flex-basis:100%;margin:0;font-size:.9375rem;color:#4d5951;line-height:1.45}
+#pose-demo .pv-alias-status{margin:.4rem 0 0;font-size:.9375rem;color:#4d5951;line-height:1.45}
 #pose-demo .pv-sig{margin-top:28px;padding-top:18px;border-top:1px solid var(--pv-border)}
 #pose-demo .pv-sig h3{margin:0;font-family:inherit;font-size:1.17rem;font-weight:650;letter-spacing:normal}
 #pose-demo .pv-sig-lede{margin:4px 0 14px;font-size:.9375rem;color:#4d5951;max-width:84ch;line-height:1.45}
@@ -445,9 +526,9 @@ const style=`<style>
 #pose-demo .pv-ring:hover{border-color:#c9cdc4;background:#fff}
 #pose-demo .pv-ring[aria-pressed=true]{border-color:#25372c;background:#fff}
 #pose-demo .pv-ring svg{display:block;width:100%;height:auto}
-#pose-demo .pv-ring svg circle{stroke:#262b28;stroke-width:.45}
-#pose-demo .pv-ring svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.8}
-#pose-demo .pv-ring svg text{font:600 6.6px system-ui,sans-serif;fill:#333;text-anchor:middle;dominant-baseline:central}
+#pose-demo :is(.pv-ring,.pv-chip-ring) svg circle{stroke:#262b28;stroke-width:.45}
+#pose-demo :is(.pv-ring,.pv-chip-ring) svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.8}
+#pose-demo :is(.pv-ring,.pv-chip-ring) svg text{font:600 6.6px system-ui,sans-serif;fill:#333;text-anchor:middle;dominant-baseline:central}
 #pose-demo .pv-sig-mark{text-align:center;font-size:1.1rem;font-weight:650;color:#25372c;white-space:nowrap}
 #pose-demo .pv-sig-blind{color:#56615a;font-size:.875rem;text-align:center}
 #pose-demo .pv-sig-mark[data-relation=distinct]{color:#8a948c;font-weight:500}
@@ -480,6 +561,13 @@ function markup(limits) {
   const inputs=limits.map(a=>`<div class="pv-input"><label for="pv-${a.key}"><span class="pv-sym">${a.key==='z'?a.label+' gap':a.label}</span><output for="pv-${a.key}" data-value="${a.key}"></output></label>
     <input type="range" id="pv-${a.key}" min="${a.min}" max="${a.max}" step="${a.step}" value="${rest[a.key]}">
     <div class="pv-limits" aria-hidden="true"><span>${endpoint(a.min,a.unit)}</span><span>${endpoint(a.max,a.unit)}</span></div></div>`).join('');
+  const chips=Object.entries(demos).map(([key,d])=>`<button type="button" class="pv-chip" data-demo="${key}" data-kind="${d.kind}" aria-pressed="false">
+    <span class="pv-chip-sym">${d.label}</span><span class="pv-chip-ring" aria-hidden="true"></span>
+    <span class="pv-chip-action"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 1l9 5-9 5z"/></svg>${d.tag}</span></button>`).join('');
+  const hexControls=`<div class="pv-alias" role="group" aria-labelledby="pv-alias-title">
+    <p class="pv-alias-title" id="pv-alias-title">Outer-coil response near rest</p>
+    <div class="pv-chips">${chips}</div>
+    <p class="pv-alias-status" data-demo-status aria-live="polite" hidden></p></div>`;
   const figures=shapes.map(shape=>`<figure class="pv-scene" data-shape="${shape.key}">
     <h3 class="pv-title">${shape.name}</h3>
     <canvas role="img" tabindex="0" aria-label="${shape.name} and coil array. Drag to orbit or use the arrow keys. Use plus or minus to zoom." aria-describedby="pv-readings-${shape.key}"></canvas>
@@ -487,17 +575,12 @@ function markup(limits) {
     <div class="pv-a11y" id="pv-readings-${shape.key}">Coil inductance changes in nanohenries.
       ${Array.from({length:7},(_,i)=>`<span>Coil ${i+1}, <span data-reading>0</span>. </span>`).join('')}
     </div>
+    ${shape.key==='hexagon'?hexControls:''}
   </figure>`).join('');
-  const chips=Object.entries(demos).map(([key,d])=>`<button type="button" class="pv-chip" data-demo="${key}" data-kind="${d.kind}" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span class="pv-chip-sym">${d.label}</span><span class="pv-chip-tag">${d.tag}</span></button>`).join('');
   return style+`<div class="pv-inputs">${inputs}</div>
     <div class="pv-toolbar"><label>Show <select data-field><option value="current">Eddy current |K|</option><option value="pair" hidden disabled>Current change from first pose |ΔK|</option><option value="change">Change from rest Δ|K|</option><option value="bare">Conductive plate only</option></select></label>
       <div class="pv-actions"><button type="button" data-action="pose">Reset pose</button><button type="button" data-action="view">Reset view</button>
       <button type="button" data-action="out" aria-label="Zoom out">−</button><button type="button" data-action="in" aria-label="Zoom in">+</button></div>
-    </div>
-    <div class="pv-alias" role="group" aria-labelledby="pv-alias-title">
-      <p class="pv-alias-title" id="pv-alias-title"><strong>Hexagonal plate motions</strong></p>
-      <div class="pv-chips">${chips}</div>
-      <p class="pv-alias-status" data-demo-status aria-live="polite"></p>
     </div>
     <div class="pv-scenes">${figures}</div>
     <p class="pv-key"><strong>Individual coil Δ<i>L</i> (nH) from rest at 1.5 mm</strong><span><b aria-hidden="true" style="background:${beadColors.negative}">−</b>Decrease</span><span><b aria-hidden="true" style="background:${beadColors.positive}">+</b>Increase</span><span><b aria-hidden="true" style="background:${beadColors.neutral}">0</b>Under 1 nH in magnitude</span></p>
@@ -672,7 +755,7 @@ function install(root,model) {
   const hexReadings=p=>evaluatePose(model,{...rest,...p},-1).hexagon.delta_nH;
   const bladeReadings=p=>evaluatePose(model,{...rest,...p},-1).blade.delta_nH;
   const peak=a=>Math.max(...a.slice(0,6).map(Math.abs));
-  for(const d of Object.values(demos)){
+  for(const [key,d] of Object.entries(demos)){
     if(d.kind==='alias'){
       const a=hexReadings({[d.lin]:.2}),b=hexReadings({[d.ang]:1});
       let ab=0,bb=0;for(let i=0;i<6;i++){ab+=a[i]*b[i];bb+=b[i]*b[i];}
@@ -685,15 +768,18 @@ function install(root,model) {
       d.from={rz:-2};d.to={rz:2};
       d.note=`Yaw ±2° · peak coil change at +2° from rest is ${formatted(peak(hexReadings({rz:2})),1)} nH for the hexagon and ${formatted(peak(bladeReadings({rz:2})),1)} nH for the three-blade plate.`;
     }
+    const signs=hexReadings(d.kind==='alias'?d.from:d.to);
+    root.querySelector(`[data-demo="${key}"] .pv-chip-ring`).innerHTML=ringSvg(signs,model.coils.slice(0,6));
   }
   const statusLine=root.querySelector('[data-demo-status]');
   statusLine.hidden=true;
   const chips=[...root.querySelectorAll('[data-demo]')];
+  const hexScene=scenes.find(scene=>scene.key==='hexagon');
   let demo=null;
   function setChip(key,on){
     const chip=chips.find(c=>c.dataset.demo===key);
     chip.setAttribute('aria-pressed',on?'true':'false');
-    chip.querySelector('path').setAttribute('d',on?'M2 1h3v10H2z M7 1h3v10H7z':'M2 1l9 5-9 5z');
+    chip.querySelector('.pv-chip-action path').setAttribute('d',on?'M2 1h3v10H2z M7 1h3v10H7z':'M2 1l9 5-9 5z');
   }
   function stopDemo(){
     if(!demo)return;
@@ -701,6 +787,12 @@ function install(root,model) {
   }
   function leaveDemo(){
     stopDemo();
+    if(hexScene.motionKey){
+      const selected=chips.find(chip=>chip.dataset.demo===hexScene.motionKey);
+      delete selected.dataset.selected;
+      selected.removeAttribute('aria-current');
+      hexScene.motionKey=null;
+    }
     if(comparison && mode==='pair')fieldSelect.value=mode=comparison.previousMode;
     comparison=null;
     pairOption.hidden=pairOption.disabled=true;
@@ -715,6 +807,10 @@ function install(root,model) {
       pairOption.hidden=pairOption.disabled=false;
       fieldSelect.value=mode='pair';
     }
+    hexScene.motionKey=key;
+    const selected=chips.find(chip=>chip.dataset.demo===key);
+    selected.dataset.selected='true';
+    selected.setAttribute('aria-current','true');
     demo=current;setChip(key,true);statusLine.hidden=false;statusLine.innerHTML=d.note;
     const step=now=>{
       if(demo!==current)return;

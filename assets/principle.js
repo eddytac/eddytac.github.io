@@ -7,11 +7,14 @@ const origin = [136, 91];
 const plateThickness = 0.3;
 // Start in the isometric view (azimuth -135 deg, elevation asin(1/sqrt 3)).
 const initialCamera = {azimuth: -3 * Math.PI / 4, elevation: Math.asin(1 / Math.sqrt(3)), zoom: 1};
-// Filaments from the PEC source: 11 turn centers per layer, r=0.8…2.8 mm, 0.10 mm tracks.
-// Layer centers lie this far below the copper surface, bottom layer first.
-const turnRadii = Array.from({length: 11}, (_, i) => 0.8 + i * 0.2);
-const layerDepths = [0.7825, 0.5475, 0.2535, 0.0175];
-const unitCircle = Array.from({length: 73}, (_, i) => [Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36)]);
+// The top winding spans the PEC model's 0.8–2.8 mm turn-center radii.
+const topTurns = 11;
+const segments = topTurns * 72;
+const topWinding = Array.from({length: segments + 1}, (_, i) => {
+  const fraction = i / segments, angle = 2 * Math.PI * topTurns * fraction;
+  const radius = 0.8 + 2 * fraction;
+  return [radius * Math.cos(angle), radius * Math.sin(angle), -0.0175];
+});
 
 function viewOf(camera) {
   const ca = Math.cos(camera.azimuth), sa = Math.sin(camera.azimuth);
@@ -34,15 +37,11 @@ function number(value, digits = 1, signed = false) {
   return sign + magnitude;
 }
 
-function windings(view) {
+function winding(view) {
   // Track strokes thin with foreshortening, like the printed copper, but stay visible edge-on.
   const width = (0.1 * view.s * Math.max(Math.abs(view.se), 0.3)).toFixed(3);
-  const layers = view.se >= 0 ? layerDepths : [...layerDepths].reverse();
-  return layers.map(depth => {
-    const d = turnRadii.map(r =>
-      "M" + points(unitCircle.map(([c, s]) => view.project(r * c, r * s, -depth))).replaceAll(" ", "L")).join("");
-    return `<path d="${d}" fill="none" stroke="${depth < 0.1 ? "#75401d" : "#bea987"}" stroke-width="${width}"/>`;
-  }).join("");
+  const path = points(topWinding.map(p => view.project(...p)));
+  return `<polyline points="${path}" fill="none" stroke="#75401d" stroke-width="${width}" stroke-linejoin="round"/>`;
 }
 
 function plate(view, x0, x1, gap) {
@@ -188,7 +187,7 @@ function mount(root, data) {
     charts:[...el.querySelectorAll(".ep-chart svg")],
   }));
   const camera = {...initialCamera};
-  let view = viewOf(camera), coil = windings(view);
+  let view = viewOf(camera), coil = winding(view);
 
   function draw() {
     const x = positions.lateral, z = positions.gap;
@@ -222,7 +221,7 @@ function mount(root, data) {
   let queued = 0;
   function refreshView() {
     view = viewOf(camera);
-    coil = windings(view);
+    coil = winding(view);
     if (!queued) queued = requestAnimationFrame(() => { queued = 0; draw(); });
   }
   function orbit(dx, dy) {
