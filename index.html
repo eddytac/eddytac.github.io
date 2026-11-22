@@ -52,26 +52,14 @@
             Jinho So<sup>*</sup>, Ankush K. Dhawan<sup>*</sup>, Max Burns, and Monroe Kennedy III
           </p>
           <p class="equal"><sup>*</sup>Equal contribution</p>
-          <nav class="resources" aria-label="Paper resources">
-            <!-- arXiv slot: add href="https://arxiv.org/abs/..." when the preprint is posted. -->
-            <a class="resource" data-resource="arxiv"
-              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6.3 8h4.4 M6.3 10.5h4.4" /></svg
-              >arXiv</a
-            >
-            <span class="resource is-soon"
-              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 1.8 8l3.7 4 M10.5 4l3.7 4-3.7 4" /></svg
-              >Code <small>Coming soon</small></span
-            >
-            <span class="resource is-soon"
-              ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.2 8 2l6 3.2-6 3.2z M2 8l6 3.2L14 8 M2 10.8 8 14l6-3.2" /></svg
-              >Fabrication guide <small>Coming soon</small></span
-            >
-          </nav>
+          <p class="resources">
+            <!-- Add the arXiv href and update availability when the preprint is posted. -->
+            <a data-resource="arxiv">arXiv</a>, code and fabrication guide coming soon.
+          </p>
         </header>
         <p class="overview-summary">
-          EddyTac measures three forces and three moments with a single conductive plate suspended in
-          silicone. Each of its six blade edges crosses a different sensing coil. As the conductive plate
-          moves, those coils respond in different combinations.
+          EddyTac measures three forces and three moments with a conductive plate suspended in
+          silicone. Its six edges cross six sensing coils, each responding differently as the plate moves.
         </p>
         <div class="overview-figures">
           <figure class="device-figure">
@@ -95,7 +83,7 @@
                 <image href="assets/sensor-stack.webp" x="238" y="12" width="285" height="355" />
                 <g class="leaders">
                   <path
-                    d="M 142 58 H 271 L 339 51 M 155 139 H 278 L 351 142 M 150 218 H 268 L 333 215 M 121 306 H 214 L 255 296"
+                    d="M 226 58 H 271 L 339 51 M 226 139 H 278 L 351 142 M 226 218 H 268 L 333 215 M 166 306 H 214 L 255 296"
                   />
                   <circle cx="339" cy="51" r="2.4" />
                   <circle cx="351" cy="142" r="2.4" />
@@ -103,10 +91,10 @@
                   <circle cx="255" cy="296" r="2.4" />
                 </g>
                 <g class="layer-labels">
-                  <text x="30" y="63">Cover silicone</text>
-                  <text x="30" y="144">Conductive plate</text>
-                  <text x="30" y="223">Pillared silicone</text>
-                  <text x="30" y="311">Coil board</text>
+                  <text x="16" y="68">Silicone cover</text>
+                  <text x="16" y="149">Copper plate</text>
+                  <text x="16" y="228">Silicone pillars</text>
+                  <text x="16" y="316">Coil board</text>
                 </g>
               </svg>
             </div>
@@ -148,11 +136,11 @@
       <section id="principle" class="section wrap" aria-labelledby="principle-title">
         <div class="section-head">
           <div>
-            <h2 id="principle-title">An edge across a coil.</h2>
+            <h2 id="principle-title">An edge across a coil</h2>
           </div>
           <p>
-            Both conductive plates move over the same coil, 6 mm in diameter, with 11 turns on each of its
-            four layers.
+            A plate edge makes the coil sensitive to lateral motion as well as gap.
+            Both models use a 6 mm coil with 11 turns per layer and four layers.
           </p>
         </div>
         <div id="principle-demo"></div>
@@ -166,18 +154,15 @@
         <div class="section-head">
           <div><h2 id="pose-title">Hexagon and three-blade plates</h2></div>
           <p>
-            Move or tilt both conductive plates over the same coil array. The beads show each coil’s
-            inductance change as the current distribution shifts across the plates.
+            Each plate sits over six sensing coils and a central auxiliary coil.
+            The edge directions determine which motions the sensing coils can distinguish.
           </p>
         </div>
         <div id="pose-demo"></div>
         <p class="pose-model-note">
-          <strong>Simulation method.</strong> Each coil produces a magnetic field from its four winding layers.
-          A Fourier solver computes the eddy current that cancels the normal field on a thin, perfectly
-          conducting plate, and magnetic reciprocity gives the change in coil inductance. For six-axis motion,
-          the browser combines solutions precomputed on a 0.125 mm mesh. Against the full solution at 164 poses
-          per coil, its inductance changes agree within 0.4 nH for the hexagonal plate and 0.7 nH for the
-          three-blade plate. The maps project the underside current onto the visible face.
+          The thin-sheet perfect-conductor model uses a 0.125 mm mesh. The maps show the plate’s underside
+          current. Across 164 test poses per coil, Δ<i>L</i> agreed with the full solver
+          within 0.4 nH for the hexagon and 0.7 nH for the three-blade plate.
         </p>
         <noscript><p>Enable JavaScript to explore the six-axis simulation.</p></noscript>
       </section>
@@ -195,7 +180,7 @@
             />
             <h3>Cast the pillared layer</h3>
             <p>
-              Pour silicone into the patterned mold. The first lid forms a pocket for the conductive plate.
+              The first lid forms a pocket for the plate in the silicone.
             </p>
           </li>
           <li>
@@ -206,7 +191,7 @@
               alt="The conductive plate sits in the molded pocket before the second lid closes."
             />
             <h3>Embed the conductive plate</h3>
-            <p>Seat it in the pocket, pour the silicone cover, and close the second lid.</p>
+            <p>Seat the plate in the pocket and cast the silicone cover with the second lid.</p>
           </li>
           <li>
             <img
@@ -226,7 +211,7 @@
               alt="The cured pad is aligned over the coil board for bonding."
             />
             <h3>Align and bond the pad</h3>
-            <p>Alignment pins register the cured pad to the coil array while the adhesive sets.</p>
+            <p>Pins align the cured pad with the coils as the adhesive sets.</p>
           </li>
         </ol>
       </section>
@@ -234,12 +219,10 @@
         <div class="wrap">
           <div class="section-head">
             <div>
-              <p class="eyeline"><span class="short-rule"></span>Experimental evaluation</p>
-              <h2 id="evaluation-title">Six axes on the test bench.</h2>
+              <h2 id="evaluation-title">Six axes on the test bench</h2>
             </div>
             <p>
-              Follow the live estimates against an ATI Gamma reference during a held-out test session on the
-              bench. The recording and plots play together. Pause or scrub the recording to inspect a load.
+              A 57 s held-out test compares the gripper-finger sensor’s live estimates with an ATI Gamma reference.
             </p>
           </div>
           <div id="trial-player" class="media-pair">
@@ -260,7 +243,7 @@
                   aria-label="Six-axis loading test with the active axis highlighted"
                 ></video>
               </div>
-              <figcaption>Recorded test <span>Gripper-finger sensor</span></figcaption>
+              <figcaption>Gripper-finger loading test</figcaption>
             </figure>
             <figure>
               <div class="media-mat graph-mat">
@@ -294,7 +277,9 @@
                     alt="Animated force and moment traces from the same test"
                 /></noscript>
               </div>
-              <figcaption>Force and moment traces <span>Same recording, 30 fps</span></figcaption>
+              <figcaption>Forces (N) and moments (mN·m)
+                <button class="expand-plot" type="button" aria-label="Show force and moment plots full screen" hidden>Full screen</button>
+              </figcaption>
             </figure>
           </div>
           <p class="result-lead">
@@ -328,15 +313,14 @@
             </table>
           </div>
           <p class="result-note">
-            Live estimates on the held-out test session. Full scale (FS) is the training load span on each axis.
+            Full scale (FS) is the training load span on each axis.
           </p>
         </div>
       </section>
       <section id="applications" class="section wrap applications" aria-labelledby="applications-title">
         <div class="section-head compact">
           <div>
-            <p class="eyeline"><span class="short-rule"></span>Applications</p>
-            <h2 id="applications-title">Contact at the fingertip.</h2>
+            <h2 id="applications-title">Fingertip applications</h2>
           </div>
         </div>
         <div class="application-list">
@@ -344,9 +328,8 @@
             <div class="application-copy">
               <h3>Tracking a stylus</h3>
               <p>
-                An operator writes “EddyTac” with a stylus, one letter at a time, on a gripper-finger sensor.
-                The estimated wrench gives the contact position, drawn while |<i>F</i><sub><i>z</i></sub>| ≥ 1 N.
-                No independent stylus position was recorded.
+                The sensor reconstructs the handwritten letters from its estimated wrench
+                while |<i>F</i><sub><i>z</i></sub>| ≥ 1 N. Stylus position was not independently measured.
               </p>
             </div>
             <div class="application-media">
@@ -365,10 +348,10 @@
           </article>
           <article>
             <div class="application-copy">
-              <h3>A two-finger pinch <span class="qualifier">Mockup</span></h3>
+              <h3>Two-finger pinch mockup</h3>
               <p>
-                In this planned lift, the thumb and index finger support a tungsten cube. During a steady
-                hold, their upward shear forces should add up to its weight.
+                In the proposed lift, the two fingers’ upward shear forces should sum to the tungsten cube’s
+                weight during a steady hold.
               </p>
             </div>
             <div class="application-media grasp">

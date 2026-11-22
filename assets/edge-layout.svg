@@ -17,5 +17,5 @@
 </g>
 <g stroke="#59645a" fill="none" stroke-width="1.2"><path d="M371 98 H324 L232 132"/><path d="M371 215 H311 L270 209"/></g>
 <g fill="#414a40"><circle cx="232" cy="132" r="2.65"/><circle cx="270" cy="209" r="2.65"/></g>
-<g fill="#31382f" font-family="Arial, sans-serif" font-size="18"><text x="380" y="104">Conductive plate</text><text x="380" y="212">Edge over</text><text x="380" y="235">sensing coil</text></g>
+<g fill="#31382f" font-family="Arial, sans-serif" font-size="31"><text x="376" y="92">Conductive</text><text x="376" y="126">plate</text><text x="376" y="210">Edge over</text><text x="376" y="244">sensing coil</text></g>
 </svg>

@@ -8,6 +8,15 @@ if (player && camera && plot) {
   let plotFailed = false;
   let playbackStarted = !camera.paused;
   camera.autoplay = false;
+  const expand = player.querySelector('.expand-plot');
+  const graph = player.querySelector('.graph-mat');
+  if (expand && graph?.requestFullscreen && document.fullscreenEnabled) {
+    expand.hidden = false;
+    expand.addEventListener('click', () => graph.requestFullscreen().catch(() => {}));
+  } else if (expand && plot.webkitEnterFullscreen) {
+    expand.hidden = false;
+    expand.addEventListener('click', () => plot.webkitEnterFullscreen());
+  }
 
   function align(exact = false) {
     if (plotFailed || plot.readyState < 1 || (plot.seeking && !exact)) return;
@@ -47,6 +56,7 @@ if (player && camera && plot) {
     image.src = image.dataset.src || image.getAttribute('src') || 'assets/gripper-test.gif';
     image.hidden = false;
     plot.replaceWith(image);
+    if (expand && !(graph?.requestFullscreen && document.fullscreenEnabled)) expand.hidden = true;
   }
 
   camera.addEventListener('play', () => {

@@ -132,6 +132,10 @@ function ringPoints(radius,z) {
 // phase are used for both geometries and throughout the six-axis domain.
 const contourInterval = 1;
 
+// Common ceilings for the two matched translation/tilt sweeps, in A/m.
+const pairCurrentCeiling = 25000;
+const pairChangeCeiling = 5000;
+
 function currentContours(grid) {
   const {x0,y0,nx,ny,step,values}=grid;
   const levels=new Map();
@@ -249,7 +253,7 @@ function currentTexture(field,streamfunction,outline,pitch,values,maxColor,chang
 
 // The paper's coil name c_i: an italic c with an upright subscript number.
 function drawCoilLabel(ctx,i,x,y,size) {
-  const name=`italic 600 ${size}px system-ui,sans-serif`, index=`600 ${(size*.74).toFixed(1)}px system-ui,sans-serif`;
+  const name=`italic 600 ${size}px system-ui,sans-serif`, index=`600 ${(size*.82).toFixed(1)}px system-ui,sans-serif`;
   ctx.font=name;const cw=ctx.measureText('c').width;
   ctx.font=index;const iw=ctx.measureText(String(i+1)).width;
   const left=x-(cw+iw)/2;
@@ -261,7 +265,7 @@ function drawCoilLabel(ctx,i,x,y,size) {
 
 // Keep the large beads outside the projected field whenever the view allows.
 function drawReadings(ctx,scene,project,w,h) {
-  const radius=w<205?13.6:20;
+  const radius=w<205?16:21;
   const labels=[], margin=radius+2, diameter=2*radius;
   const origin=project([0,0,0]);
   // Reserve the center coil first to keep it visibly at the hub in top view.
@@ -299,9 +303,9 @@ function drawReadings(ctx,scene,project,w,h) {
     ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);
     ctx.fillStyle=beadColor(scene.delta[i]);ctx.fill();ctx.strokeStyle='#262b28';ctx.lineWidth=1;ctx.stroke();
     ctx.fillStyle='#243029';
-    drawCoilLabel(ctx,i,x,y-radius*.53,radius<15?8.5:9.5);
-    ctx.font='650 '+(radius<15?10:12)+'px system-ui,sans-serif';ctx.fillStyle='#111';
-    ctx.fillText(signed(scene.delta[i]),x,y+radius*.16,diameter-4);
+    drawCoilLabel(ctx,i,x,y-radius*.49,radius<20?10.5:12);
+    ctx.font='650 '+(radius<20?12:14)+'px system-ui,sans-serif';ctx.fillStyle='#111';
+    ctx.fillText(signed(scene.delta[i]),x,y+radius*.28,diameter-4);
   }
 }
 
@@ -360,7 +364,7 @@ function drawScene(canvas,scene,pose,camera,showCurrent) {
   if(camera.elevation<0){plate();board();} else {board();plate();}
   drawReadings(ctx,scene,project,w,h);
   const origin=project([0,0,0]),start=[w<200?18:25,w<200?26:34],ls=Math.min(18,Math.min(w,h)*.10);
-  ctx.font='11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const [i,label,color] of [[0,'x','#915337'],[1,'y','#3b735e'],[2,'z','#406584']]){
     const v=[0,0,0];v[i]=1;
     const dest=project(v),dx=dest[0]-origin[0],dy=dest[1]-origin[1],s=ls/(Math.min(w/32,h/27)*camera.zoom);
@@ -387,60 +391,56 @@ const style=`<style>
 #pose-demo *{box-sizing:border-box}
 #pose-demo .pv-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px}
 #pose-demo .pv-input{min-width:0}
-#pose-demo .pv-input label{font-size:.88rem;font-weight:640;display:flex;align-items:center;justify-content:space-between}
-#pose-demo .pv-limits{display:flex;justify-content:space-between;font-size:.72rem;color:#657168;line-height:1.15;font-variant-numeric:tabular-nums}
-#pose-demo .pv-input output{font-size:.82rem;color:#8b412c;font-variant-numeric:tabular-nums}
+#pose-demo .pv-input label{font-size:1rem;font-weight:640;display:flex;align-items:center;justify-content:space-between}
+#pose-demo .pv-limits{display:flex;justify-content:space-between;font-size:.875rem;color:#56615a;line-height:1.25;font-variant-numeric:tabular-nums}
+#pose-demo .pv-input output{font-size:1rem;color:#8b412c;font-variant-numeric:tabular-nums}
 #pose-demo input[type=range]{display:block;min-width:0;width:100%;margin:4px 0 0;height:24px;accent-color:#a24c31;cursor:pointer}
 #pose-demo button{font:inherit;cursor:pointer;color:var(--pv-ink)}
 #pose-demo :is(button,input,canvas):focus-visible{outline:2px solid var(--pv-copper);outline-offset:2px}
 #pose-demo .pv-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:17px 0;border-block:1px solid var(--pv-border);padding:10px 0}
-#pose-demo .pv-actions{display:flex;align-items:center;gap:6px}
-#pose-demo .pv-toolbar button{background:transparent;border:1px solid #b7bdb2;border-radius:3px;padding:4px 8px;min-height:32px;font-size:.82rem}
+#pose-demo .pv-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#pose-demo .pv-toolbar button{background:transparent;border:1px solid #b7bdb2;border-radius:3px;padding:5px 9px;min-height:38px;font-size:.9375rem}
 #pose-demo .pv-toolbar button[data-action=pose]{border-color:#25372c;background:#25372c;color:#fff;font-weight:650}
-#pose-demo .pv-toolbar select{font:inherit;font-size:.82rem;padding:4px 7px;border:1px solid #b7bdb2;background:#faf9f5;border-radius:3px;color:#202723}
-#pose-demo .pv-toolbar label{font-size:.84rem;display:flex;align-items:center;gap:5px;margin-right:auto;cursor:pointer}
+#pose-demo .pv-toolbar select{font:inherit;font-size:.9375rem;min-width:0;max-width:100%;min-height:38px;padding:4px 7px;border:1px solid #b7bdb2;background:#faf9f5;border-radius:3px;color:#202723}
+#pose-demo .pv-toolbar label{font-size:.9375rem;min-width:0;max-width:100%;display:flex;align-items:center;gap:5px;margin-right:auto;cursor:pointer}
 #pose-demo .pv-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,22px)}
 #pose-demo .pv-scene{margin:0;min-width:0}
-#pose-demo .pv-title{margin:0;font-family:inherit;font-size:clamp(.87rem,1.5vw,1.1rem);line-height:1.25;font-weight:650;letter-spacing:normal}
-#pose-demo .pv-axis-note{display:block;margin:9px 0 3px;color:#38443d;font-size:clamp(11px,1.1vw,14px);font-weight:400;line-height:1.46}
-#pose-demo .pv-axis-note strong{display:block;color:#202723}
-#pose-demo .pv-axis-note dl{display:grid;grid-template-columns:max-content auto;gap:2px 9px;margin:3px 0 0}
-#pose-demo .pv-axis-note dt{font-weight:600}
-#pose-demo .pv-axis-note dd{margin:0}
+#pose-demo .pv-title{margin:0;font-family:inherit;font-size:clamp(1rem,1.5vw,1.125rem);line-height:1.25;font-weight:650;letter-spacing:normal}
+#pose-demo .pv-coil-difference{margin:.4rem 0;color:#25372c;font-size:1rem;font-variant-numeric:tabular-nums}
 #pose-demo canvas{display:block;width:100%;height:auto;aspect-ratio:1.27;touch-action:none;cursor:grab;border-bottom:1px solid var(--pv-border)}
 #pose-demo canvas:active{cursor:grabbing}
 #pose-demo .pv-a11y{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#pose-demo .pv-key{margin:11px 0 0;color:#374038;font-size:.82rem}
-#pose-demo .pv-legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:.82rem}
+#pose-demo .pv-key{display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;margin:12px 0 0;color:#374038;font-size:.9375rem}
+#pose-demo .pv-key span{display:inline-flex;align-items:center;gap:5px}
+#pose-demo .pv-key b{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid #4c5750;border-radius:50%;color:#202723;font-size:14px;line-height:1}
+#pose-demo .pv-legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:.9375rem}
 #pose-demo .pv-legend [data-minimum],#pose-demo .pv-legend [data-maximum]{white-space:nowrap}
 #pose-demo .pv-scale{height:8px;width:clamp(75px,12vw,148px);background:linear-gradient(90deg,#ead3b6,#b5c4a3,#61a39b,#217688,#13496a,#102849);border-radius:2px}
-#pose-demo .pv-note{font-size:.82rem;color:#4d5951;margin:9px 0 0;line-height:1.45}
+#pose-demo .pv-note{font-size:.9375rem;color:#4d5951;margin:9px 0 0;line-height:1.45}
 #pose-demo sub{font-size:.72em;line-height:0}
-#pose-demo .pv-sym{font-size:.98rem}
+#pose-demo .pv-sym{font-size:1.0625rem}
 #pose-demo .pv-alias{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 16px;padding:10px 12px;background:#f3f1ec;border:1px solid var(--pv-border);border-radius:6px}
-#pose-demo .pv-alias-title{margin:0;font-size:.88rem;color:#38443d}
+#pose-demo .pv-alias-title{margin:0;font-size:1rem;color:#38443d}
 #pose-demo .pv-alias-title strong{color:#202723}
 #pose-demo .pv-chips{display:flex;flex-wrap:wrap;gap:6px}
 #pose-demo .pv-chip{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px 4px 10px;border:1px solid #9aa39a;border-radius:999px;background:#fff;font-size:.95rem;line-height:1.2}
 #pose-demo .pv-chip svg{width:10px;height:10px;fill:currentColor;flex:none}
-#pose-demo .pv-chip-tag{font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8b412c}
+#pose-demo .pv-chip-tag{font-size:.875rem;font-weight:600;color:#8b412c}
 #pose-demo .pv-chip[data-kind=blind] .pv-chip-tag{color:#56615a}
 #pose-demo .pv-chip:hover{border-color:#25372c}
 #pose-demo .pv-chip[aria-pressed=true]{background:#25372c;border-color:#25372c;color:#fff}
 #pose-demo .pv-chip[aria-pressed=true] .pv-chip-tag{color:#f3c4a8}
-#pose-demo .pv-alias-status{flex-basis:100%;margin:0;font-size:.85rem;color:#4d5951;line-height:1.45}
+#pose-demo .pv-alias-status:empty{display:none}
+#pose-demo .pv-alias-status{flex-basis:100%;margin:0;font-size:.9375rem;color:#4d5951;line-height:1.45}
 #pose-demo .pv-sig{margin-top:28px;padding-top:18px;border-top:1px solid var(--pv-border)}
-#pose-demo .pv-sig h3{margin:0;font-family:inherit;font-size:1.06rem;font-weight:650;letter-spacing:normal}
-#pose-demo .pv-sig-lede{margin:4px 0 14px;font-size:.85rem;color:#4d5951;max-width:84ch;line-height:1.45}
-#pose-demo .pv-sig{--ring:80px;--mark:2em;--gap:1.6em}
-#pose-demo .pv-sig-groups{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 26px}
-#pose-demo .pv-sig-grid{display:grid;align-items:center;column-gap:4px;row-gap:2px;grid-template-rows:auto var(--ring) auto var(--ring)}
-#pose-demo .pv-sig-grid[data-group=pairs]{grid-template-columns:max-content var(--ring) var(--mark) var(--ring) var(--gap) var(--ring) var(--mark) var(--ring)}
-#pose-demo .pv-sig-grid[data-group=singles]{grid-template-columns:0 var(--ring) var(--gap) var(--ring)}
-#pose-demo .pv-sig-grid[data-group=singles] .pv-sig-plate{display:none}
-#pose-demo .pv-sig-head{text-align:center;font-size:.95rem;line-height:1.15;padding-bottom:4px}
-#pose-demo .pv-sig-head small{display:block;font-size:.72rem;color:#657168}
-#pose-demo .pv-sig-plate{font-size:.85rem;font-weight:650;padding-right:10px;line-height:1.2}
+#pose-demo .pv-sig h3{margin:0;font-family:inherit;font-size:1.17rem;font-weight:650;letter-spacing:normal}
+#pose-demo .pv-sig-lede{margin:4px 0 14px;font-size:.9375rem;color:#4d5951;max-width:84ch;line-height:1.45}
+#pose-demo .pv-sig{--ring:76px;--mark:1.6em}
+#pose-demo .pv-sig-groups{display:flex;flex-wrap:wrap;align-items:start;gap:16px 24px}
+#pose-demo .pv-sig-grid{display:grid;align-items:center;gap:3px 4px;grid-template-rows:auto var(--ring) 1rem var(--ring);grid-template-columns:max-content var(--ring) var(--mark) var(--ring)}
+#pose-demo .pv-sig-head{text-align:center;font-size:1.0625rem;line-height:1.2;padding-bottom:3px}
+#pose-demo .pv-sig-head small{display:block;font-size:.875rem;color:#56615a}
+#pose-demo .pv-sig-plate{font-size:.9375rem;font-weight:650;padding-right:8px;line-height:1.2}
 #pose-demo .pv-ring{display:block;width:var(--ring);height:var(--ring);margin:auto;padding:2px;border:1px solid transparent;border-radius:8px;background:transparent}
 #pose-demo .pv-ring:hover{border-color:#c9cdc4;background:#fff}
 #pose-demo .pv-ring[aria-pressed=true]{border-color:#25372c;background:#fff}
@@ -449,67 +449,60 @@ const style=`<style>
 #pose-demo .pv-ring svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.8}
 #pose-demo .pv-ring svg text{font:600 6.6px system-ui,sans-serif;fill:#333;text-anchor:middle;dominant-baseline:central}
 #pose-demo .pv-sig-mark{text-align:center;font-size:1.1rem;font-weight:650;color:#25372c;white-space:nowrap}
+#pose-demo .pv-sig-blind{color:#56615a;font-size:.875rem;text-align:center}
 #pose-demo .pv-sig-mark[data-relation=distinct]{color:#8a948c;font-weight:500}
-#pose-demo .pv-sig-note{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8b412c;padding-bottom:8px;line-height:1.2}
-#pose-demo .pv-sig-note[data-kind=blind]{color:#56615a}
+@media(min-width:830px){
+ #pose-demo .pv-sig-grid+.pv-sig-grid{grid-template-columns:0 var(--ring) var(--mark) var(--ring)}
+ #pose-demo .pv-sig-grid+.pv-sig-grid .pv-sig-plate{display:none}
+}
+@media(max-width:829px){
+ #pose-demo .pv-sig-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+ #pose-demo .pv-sig{--ring:clamp(58px,12vw,72px);--mark:1.5em}
+ #pose-demo .pv-sig-grid{grid-template-columns:minmax(76px,max-content) var(--ring) var(--mark) var(--ring)}
+}
 @media(max-width:700px){
- #pose-demo .pv-axis-note dl{display:block}
- #pose-demo .pv-axis-note dd+dt{margin-top:4px}
- #pose-demo .pv-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 15px}
- #pose-demo .pv-scenes{gap:7px}
- #pose-demo .pv-toolbar{gap:5px}
- #pose-demo .pv-title{font-size:clamp(12px,3vw,16px);min-height:2.5em}
+ #pose-demo .pv-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+ #pose-demo .pv-scenes{gap:10px}
+ #pose-demo .pv-title{min-height:2.5em}
  #pose-demo .pv-legend strong{flex-basis:100%}
  #pose-demo canvas{aspect-ratio:.99;min-height:185px}
- #pose-demo .pv-toolbar button{font-size:.75rem}
-}
-@media(max-width:640px){
- #pose-demo .pv-sig{--ring:52px;--mark:1.5em;--gap:1em}
- #pose-demo .pv-sig-grid{column-gap:2px}
- #pose-demo .pv-sig-plate{writing-mode:vertical-rl;transform:rotate(180deg);padding:0 4px 0 0;font-size:.74rem;text-align:center}
- #pose-demo .pv-sig-grid[data-group=singles]{grid-template-columns:max-content var(--ring) var(--gap) var(--ring)}
- #pose-demo .pv-sig-grid[data-group=singles] .pv-sig-plate{display:block}
 }
 @media(max-width:480px){
- #pose-demo .pv-scenes{grid-template-columns:1fr;gap:15px}
- #pose-demo .pv-title{font-size:14px;min-height:0}
+ #pose-demo .pv-scenes{grid-template-columns:1fr;gap:16px}
+ #pose-demo .pv-title{min-height:0}
  #pose-demo canvas{aspect-ratio:1.55;min-height:195px}
- #pose-demo .pv-sig-mark{font-size:.9rem}
- #pose-demo .pv-sig-head{font-size:.82rem}
- #pose-demo .pv-axis-note dl{display:grid}
- #pose-demo .pv-axis-note dd+dt{margin-top:0}
 }
 
 </style>`;
 
 function markup(limits) {
   const endpoint=(value,unit)=>String(value).replace('-','−')+(unit==='mm'?' mm':'°');
-  const inputs=limits.map(a=>`<div class="pv-input"><label for="pv-${a.key}"><span class="pv-sym">${a.label}</span><output for="pv-${a.key}" data-value="${a.key}"></output></label>
+  const inputs=limits.map(a=>`<div class="pv-input"><label for="pv-${a.key}"><span class="pv-sym">${a.key==='z'?a.label+' gap':a.label}</span><output for="pv-${a.key}" data-value="${a.key}"></output></label>
     <input type="range" id="pv-${a.key}" min="${a.min}" max="${a.max}" step="${a.step}" value="${rest[a.key]}">
     <div class="pv-limits" aria-hidden="true"><span>${endpoint(a.min,a.unit)}</span><span>${endpoint(a.max,a.unit)}</span></div></div>`).join('');
   const figures=shapes.map(shape=>`<figure class="pv-scene" data-shape="${shape.key}">
     <h3 class="pv-title">${shape.name}</h3>
     <canvas role="img" tabindex="0" aria-label="${shape.name} and coil array. Drag to orbit or use the arrow keys. Use plus or minus to zoom." aria-describedby="pv-readings-${shape.key}"></canvas>
+    <p class="pv-coil-difference" data-coil-difference hidden>Coil difference <strong></strong> nH RMS · c₁–c₆</p>
     <div class="pv-a11y" id="pv-readings-${shape.key}">Coil inductance changes in nanohenries.
       ${Array.from({length:7},(_,i)=>`<span>Coil ${i+1}, <span data-reading>0</span>. </span>`).join('')}
     </div>
   </figure>`).join('');
   const chips=Object.entries(demos).map(([key,d])=>`<button type="button" class="pv-chip" data-demo="${key}" data-kind="${d.kind}" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span class="pv-chip-sym">${d.label}</span><span class="pv-chip-tag">${d.tag}</span></button>`).join('');
   return style+`<div class="pv-inputs">${inputs}</div>
-    <div class="pv-toolbar"><label>Show <select data-field><option value="current">Eddy current |K|</option><option value="change">Change in eddy current Δ|K|</option><option value="bare">Conductive plate only</option></select></label>
+    <div class="pv-toolbar"><label>Show <select data-field><option value="current">Eddy current |K|</option><option value="pair" hidden disabled>Current change from first pose |ΔK|</option><option value="change">Change from rest Δ|K|</option><option value="bare">Conductive plate only</option></select></label>
       <div class="pv-actions"><button type="button" data-action="pose">Reset pose</button><button type="button" data-action="view">Reset view</button>
       <button type="button" data-action="out" aria-label="Zoom out">−</button><button type="button" data-action="in" aria-label="Zoom in">+</button></div>
     </div>
     <div class="pv-alias" role="group" aria-labelledby="pv-alias-title">
-      <p class="pv-alias-title" id="pv-alias-title">The <strong>hexagonal plate</strong> has two aliased motion pairs and one blind motion.</p>
+      <p class="pv-alias-title" id="pv-alias-title"><strong>Hexagonal plate motions</strong></p>
       <div class="pv-chips">${chips}</div>
       <p class="pv-alias-status" data-demo-status aria-live="polite"></p>
     </div>
     <div class="pv-scenes">${figures}</div>
-    <p class="pv-key"><strong>Coil Δ<i>L</i> (nH)</strong> in whole nanohenries. Blue is a decrease, red an increase and white a change under 1 nH.</p>
+    <p class="pv-key"><strong>Individual coil Δ<i>L</i> (nH) from rest at 1.5 mm</strong><span><b aria-hidden="true" style="background:${beadColors.negative}">−</b>Decrease</span><span><b aria-hidden="true" style="background:${beadColors.positive}">+</b>Increase</span><span><b aria-hidden="true" style="background:${beadColors.neutral}">0</b>Under 1 nH in magnitude</span></p>
     <div class="pv-legend"><strong data-field-name>Eddy current |K|</strong><span data-minimum>0</span><span class="pv-scale" aria-hidden="true"></span><span data-maximum></span></div>
     <p class="pv-note" data-excitation></p>
-    <p class="pv-note">Drag either view to orbit both. Pinch, hold Control while scrolling, or use the zoom buttons to magnify. The ${symbol.z} control sets the center gap. ${symbol.rx}, ${symbol.ry} and ${symbol.rz} rotate the plate about ${symbol.x}, ${symbol.y} and ${symbol.z}.</p>
     <section class="pv-sig" aria-labelledby="pv-sig-title" data-signatures></section>`;
 }
 
@@ -526,31 +519,28 @@ function signatureMarkup(model) {
   };
   const mark={same:'=',opposite:'=−',distinct:'≠'};
   const note={same:'aliased',opposite:'aliased, opposite signs',distinct:''};
-  // Two blocks, the aliased pairs and the two single motions. They sit side by side and stack on phones.
-  const groups=[{name:'pairs',motions:[0,1,2,3],cols:[2,4,6,8],pairs:[[0,1,3],[2,3,7]]},
-                {name:'singles',motions:[4,5],cols:[2,4],pairs:[]}];
-  const grids=groups.map(g=>{
-    let cells=g.motions.map((k,j)=>`<div class="pv-sig-head" style="grid-area:1/${g.cols[j]}">${signatureMotions[k].label}<small>${signatureMotions[k].amount}</small></div>`).join('');
+  const grids=[[0,1],[2,3],[4,5]].map(([a,b])=>{
+    let cells=[a,b].map((k,j)=>`<div class="pv-sig-head" style="grid-area:1/${2+2*j}">${signatureMotions[k].label}<small>${signatureMotions[k].amount}</small></div>`).join('');
     plates.forEach(([key,name],p)=>{
       const row=2+2*p;
       cells+=`<div class="pv-sig-plate" style="grid-area:${row}/1">${name}</div>`;
-      g.motions.forEach((k,j)=>{
+      [a,b].forEach((k,j)=>{
         const m=signatureMotions[k],delta=results[k][key].delta_nH;
         const said=delta.map((v,i)=>`c${i+1} ${signed(v)}`).join(', ');
-        cells+=`<button type="button" class="pv-ring" data-motion="${k}" style="grid-area:${row}/${g.cols[j]}" aria-pressed="false" title="${name}, ${m.text} ${m.amount}: ${said} nH" aria-label="Set the pose to ${m.text} ${m.amount}. ${name} plate readings in nanohenries: ${said}.">${ringSvg(delta,model.coils)}</button>`;
-        const blind=k>=4 && delta.slice(0,6).every(v=>wholeNH(v)===0);
-        if(blind)cells+=`<div class="pv-sig-note" data-kind="blind" style="grid-area:${row+1}/${g.cols[j]}">blind</div>`;
+        cells+=`<button type="button" class="pv-ring" data-motion="${k}" style="grid-area:${row}/${2+2*j}" aria-pressed="false" title="${name}, ${m.text} ${m.amount}: ${said} nH" aria-label="Set the pose to ${m.text} ${m.amount}. ${name} plate readings in nanohenries: ${said}.">${ringSvg(delta,model.coils)}</button>`;
+        if(k===5 && delta.slice(0,6).every(v=>wholeNH(v)===0)){
+          cells+=`<div class="pv-sig-blind" style="grid-area:${row+1}/4">Blind</div>`;
+        }
       });
-      for(const [a,b,col] of g.pairs){
+      if(a<4){
         const r=relation(results[a][key].delta_nH,results[b][key].delta_nH);
-        cells+=`<div class="pv-sig-mark" data-relation="${r}" style="grid-area:${row}/${col}" title="${note[r]||'distinct'}">${mark[r]}</div>`;
-        if(note[r])cells+=`<div class="pv-sig-note" style="grid-area:${row+1}/${col-1}/${row+2}/${col+2}">${note[r]}</div>`;
+        cells+=`<div class="pv-sig-mark" data-relation="${r}" style="grid-area:${row}/3" aria-label="${note[r]||'distinct'}">${mark[r]}</div>`;
       }
     });
-    return `<div class="pv-sig-grid" data-group="${g.name}">${cells}</div>`;
+    return `<div class="pv-sig-grid">${cells}</div>`;
   }).join('');
-  return `<h3 id="pv-sig-title">Coil signatures of six small motions</h3>
-    <p class="pv-sig-lede">Each ring shows ${coilName(0)} to ${coilName(5)} around ${coilName(6)} as seen in the top view above, colored by the sign of Δ<i>L</i>. Rings marked = are aliased and =− aliased with opposite signs. Select a ring to set that pose.</p>
+  return `<h3 id="pv-sig-title">Coil signatures for six motions</h3>
+    <p class="pv-sig-lede">Outer coils ${coilName(0)}–${coilName(5)}, center ${coilName(6)}. Matching (=), opposite (=−) or distinct (≠) outer-coil signatures.</p>
     <div class="pv-sig-groups">${grids}</div>`;
 }
 
@@ -558,12 +548,14 @@ function install(root,model) {
   const limits=axes.map((axis,i)=>({...axis,min:model.ranges[i][0],max:model.ranges[i][1]}));
   root.innerHTML=markup(limits);
   const pose={...rest},camera={...initialCamera};
-  let mode="current",pending=0,dirty=true,restFields;
+  let mode="current",pending=0,dirty=true,restFields,comparison=null;
+  const fieldSelect=root.querySelector('[data-field]');
+  const pairOption=fieldSelect.querySelector('[value="pair"]');
   const controls=limits.map(a=>({...a,input:root.querySelector('#pv-'+a.key),value:root.querySelector(`[data-value="${a.key}"]`)}));
   const spirals=model.coils.map(([x,y])=>coilPoints(x,y));
   const scenes=shapes.map(({key})=>{
     const el=root.querySelector(`[data-shape="${key}"]`);
-    return {key,el,canvas:el.querySelector('canvas'),readings:[...el.querySelectorAll('[data-reading]')],outline:model.plates[key].outline,
+    return {key,el,canvas:el.querySelector('canvas'),readings:[...el.querySelectorAll('[data-reading]')],difference:el.querySelector('[data-coil-difference]'),outline:model.plates[key].outline,
       boardTop:ringPoints(12.1,0),boardLow:ringPoints(12.1,-.8),coils:spirals,centers:model.coils,texture:null};
   });
   const peakLabel=root.querySelector('[data-maximum]'),excitation=root.querySelector('[data-excitation]');
@@ -572,6 +564,7 @@ function install(root,model) {
     if(dirty){
       const results=evaluatePose(model,pose,mode==='bare'?-1:'ring');
       const change=mode==='change';
+      const pairField=mode==='pair';
       if(change && !restFields){
         const atRest=axes.every(({key})=>pose[key]===rest[key]);
         const ref=atRest?results:evaluatePose(model,rest,'ring');
@@ -579,27 +572,46 @@ function install(root,model) {
       }
       let maxColor=0;
       for(const scene of scenes){
+        const first=comparison?.fields[scene.key];
         scene.values=results[scene.key].currents.map((p,k)=>{
+          if(pairField){
+            const a=first.currents[k];
+            return Math.hypot(p[2]-a[2],p[3]-a[3]);
+          }
           const magnitude=Math.hypot(p[2],p[3]);
           const value=change?magnitude-restFields[scene.key][k]:magnitude;
           maxColor=Math.max(maxColor,Math.abs(value));return value;
         });
       }
+      if(comparison)maxColor=mode==='current'?pairCurrentCeiling:pairChangeCeiling;
       for(const scene of scenes){
         const r=results[scene.key];
+        const first=comparison?.fields[scene.key];
+        const stream=r.streamfunction;
+        if(pairField){
+          // Each evaluation owns its grid. In plate coordinates, Δψ traces the vector difference ΔK.
+          const base=first.streamfunction.values;
+          for(let i=0;i<stream.values.length;i++)stream.values[i]-=base[i];
+        }
         scene.delta=r.delta_nH;
-        scene.texture=mode==='bare'?null:currentTexture(r.currents,r.streamfunction,scene.outline,model.fieldStep_mm,scene.values,maxColor,change);
+        scene.texture=mode==='bare'?null:currentTexture(r.currents,stream,scene.outline,model.fieldStep_mm,scene.values,maxColor,change);
         scene.readings.forEach((reading,i)=>{reading.textContent=signed(r.delta_nH[i]);});
+        scene.difference.hidden=!first;
+        if(first){
+          const squared=r.delta_nH.slice(0,6).reduce((sum,v,i)=>sum+(v-first.delta_nH[i])**2,0);
+          scene.difference.querySelector('strong').textContent=formatted(Math.sqrt(squared/6),1);
+        }
       }
       root.querySelector('.pv-legend').style.display=mode==='bare'?'none':'flex';
-      root.querySelector('[data-field-name]').textContent=change?'Change in eddy current Δ|K|':'Eddy current |K|';
+      root.querySelector('[data-field-name]').textContent=pairField?'Current change |ΔK|':change?'Change from rest Δ|K|':'Eddy current |K|';
       root.querySelector('.pv-scale').style.background=change ? (maxColor?'linear-gradient(90deg,'+changeStops.join(',')+')':'#fff') : '';
       root.querySelector('[data-minimum]').textContent=change && maxColor?'−'+formatted(maxColor/1000,2):'0';
       peakLabel.textContent=(change && maxColor?'+':'')+formatted(maxColor/1000,2)+' kA/m';
-      const scaleNote=change?'Red shows an increase in |K| and blue a decrease at matching points on the plate. Both maps share a symmetric logarithmic scale, linear within ±0.05 kA/m.':
-        mode==='current'?`Neighboring contours differ by ${contourInterval.toFixed(1)} A on both plates at every pose. Closer contours indicate stronger current. Color shows |K| on a shared square-root scale at this pose.`:'';
-      const source=mode==='bare'?'':`${coilName(0)} to ${coilName(5)} each carry 1 A in phase for the eddy-current map. `;
-      excitation.innerHTML=`${source}Each bead shows its own coil’s Δ<i>L</i> from the level pose at <i>z</i> = 1.5 mm. ${scaleNote}`;
+      const levels=`Contours ${contourInterval.toFixed(1)} A apart`;
+      const scaleNote=change?'Red = stronger, blue = weaker · symmetric log scale, linear within ±0.05 kA/m.':
+        pairField?`${levels} in the change from the first pose, at matching points on each plate.`:`${levels}.`;
+      excitation.hidden=mode==='bare';
+      if(!excitation.hidden)excitation.innerHTML=`${coilName(0)}–${coilName(5)} driven in phase at 1 A each. ${scaleNote}`;
       dirty=false;
     }
     for(const scene of scenes) drawScene(scene.canvas,scene,pose,camera,mode!=='bare');
@@ -612,14 +624,14 @@ function install(root,model) {
     }
   }
   for(const c of controls)c.input.addEventListener('input',()=>{
-    stopDemo();clearRing();
+    leaveDemo();clearRing();
     pose[c.key]=Number(c.input.value);
     synchronizeInputs();schedule(true);
   });
   function zoom(factor){camera.zoom=Math.max(.65,Math.min(2.5,camera.zoom*factor));schedule();}
   function orbit(dx,dy){camera.azimuth+=dx;camera.elevation=Math.max(-Math.PI/2,Math.min(Math.PI/2,camera.elevation+dy));schedule();}
-  root.querySelector('[data-field]').addEventListener('change',e=>{mode=e.target.value;schedule(true);});
-  root.querySelector('[data-action=pose]').addEventListener('click',()=>{stopDemo();clearRing();Object.assign(pose,rest);synchronizeInputs();schedule(true);});
+  fieldSelect.addEventListener('change',e=>{mode=e.target.value;schedule(true);});
+  root.querySelector('[data-action=pose]').addEventListener('click',()=>{leaveDemo();clearRing();Object.assign(pose,rest);synchronizeInputs();schedule(true);});
   root.querySelector('[data-action=view]').addEventListener('click',()=>{Object.assign(camera,initialCamera);schedule();});
   root.querySelector('[data-action=in]').addEventListener('click',()=>zoom(1.22));
   root.querySelector('[data-action=out]').addEventListener('click',()=>zoom(1/1.22));
@@ -668,15 +680,14 @@ function install(root,model) {
       const limit=.95*model.ranges[axes.findIndex(x=>x.key===d.ang)][1];
       if(Math.abs(angle)>limit){shift*=limit/Math.abs(angle);angle=Math.sign(angle)*limit;}
       d.from={[d.lin]:shift};d.to={[d.ang]:angle};
-      d.note=`${symbol[d.lin]} = ${formatted(shift,2)} mm and ${symbol[d.ang]} = ${formatted(angle,1)}° give the hexagonal plate the same readings, so it cannot tell them apart. The three-blade plate’s readings change.`;
+      d.note=`First pose ${symbol[d.lin]} = ${formatted(shift,2)} mm · second pose ${symbol[d.ang]} = ${formatted(angle,2)}°. Coil differences are relative to the first pose.`;
     }else{
       d.from={rz:-2};d.to={rz:2};
-      d.note=`From ${symbol.rz} = −2° to +2°, no coil under the hexagonal plate changes by more than ${formatted(peak(hexReadings({rz:2})),1)} nH, so the motion is blind. Under the three-blade plate the readings swing by ±${Math.round(peak(bladeReadings({rz:2})))} nH.`;
+      d.note=`Yaw ±2° · peak coil change at +2° from rest is ${formatted(peak(hexReadings({rz:2})),1)} nH for the hexagon and ${formatted(peak(bladeReadings({rz:2})),1)} nH for the three-blade plate.`;
     }
   }
   const statusLine=root.querySelector('[data-demo-status]');
-  const idle='Press one to move both plates back and forth and compare their readings.';
-  statusLine.textContent=idle;
+  statusLine.hidden=true;
   const chips=[...root.querySelectorAll('[data-demo]')];
   let demo=null;
   function setChip(key,on){
@@ -686,14 +697,25 @@ function install(root,model) {
   }
   function stopDemo(){
     if(!demo)return;
-    cancelAnimationFrame(demo.raf);setChip(demo.key,false);demo=null;statusLine.textContent=idle;
+    cancelAnimationFrame(demo.raf);setChip(demo.key,false);demo=null;
+  }
+  function leaveDemo(){
+    stopDemo();
+    if(comparison && mode==='pair')fieldSelect.value=mode=comparison.previousMode;
+    comparison=null;
+    pairOption.hidden=pairOption.disabled=true;
+    statusLine.hidden=true;
   }
   function runDemo(key){
-    const again=demo && demo.key===key;
-    stopDemo();clearRing();
-    if(again)return;
+    if(demo?.key===key){stopDemo();return;}
+    leaveDemo();clearRing();
     const d=demos[key],start=performance.now(),current={key,raf:0};
-    demo=current;setChip(key,true);statusLine.innerHTML=d.note;
+    if(d.kind==='alias'){
+      comparison={fields:evaluatePose(model,{...rest,...d.from},'ring'),previousMode:mode};
+      pairOption.hidden=pairOption.disabled=false;
+      fieldSelect.value=mode='pair';
+    }
+    demo=current;setChip(key,true);statusLine.hidden=false;statusLine.innerHTML=d.note;
     const step=now=>{
       if(demo!==current)return;
       const s=(1-Math.cos(2*Math.PI*(now-start)/5200))/2;
@@ -703,14 +725,14 @@ function install(root,model) {
       synchronizeInputs();schedule(true);
       current.raf=requestAnimationFrame(step);
     };
-    current.raf=requestAnimationFrame(step);
+    step(start);
   }
   chips.forEach(chip=>chip.addEventListener('click',()=>runDemo(chip.dataset.demo)));
   const signatures=root.querySelector('[data-signatures]');
   signatures.innerHTML=signatureMarkup(model);
   function clearRing(){signatures.querySelectorAll('.pv-ring[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'));}
   signatures.querySelectorAll('.pv-ring').forEach(button=>button.addEventListener('click',()=>{
-    stopDemo();clearRing();
+    leaveDemo();clearRing();
     Object.assign(pose,rest,signatureMotions[Number(button.dataset.motion)].pose);
     synchronizeInputs();schedule(true);
     signatures.querySelectorAll(`.pv-ring[data-motion="${button.dataset.motion}"]`).forEach(b=>b.setAttribute('aria-pressed','true'));

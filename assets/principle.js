@@ -133,28 +133,28 @@ function limits(a, b) {
 function drawChart(svg, axis, values, position, value, domain, isGap) {
   const [lo, hi] = domain;
   const [width, height] = svg.viewBox.baseVal.width ? [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height] : [220, 115];
-  const narrow = width < 170;
-  const left = narrow ? 30 : 51, right = width - 10;
-  const top = narrow ? 22 : 10, bottom = height - 33;
+  const narrow = width < 200;
+  const left = narrow ? 48 : 68, right = width - 14;
+  const top = narrow ? 31 : 12, bottom = height - 42;
   const xMin = axis[0], xMax = axis[axis.length - 1];
   const px = x => left + (x - xMin) / (xMax - xMin) * (right - left);
   const py = y => bottom - (y - lo) / (hi - lo) * (bottom - top);
   const key = [width,height,lo,hi].join(",");
   if (svg.dataset.grid !== key) {
     const yTicks = [lo, hi];
-    if (lo < 0 && hi > 0 && Math.min(py(0)-top, bottom-py(0)) > 12) yTicks.push(0);
+    if (lo < 0 && hi > 0 && Math.min(py(0)-top, bottom-py(0)) > 17) yTicks.push(0);
     const xTicks = isGap ? [xMin,xMax] : [xMin,0,xMax];
-    const yTitle = narrow ? 'x="0" y="11"' :
-      `transform="translate(10,${(top+bottom)/2}) rotate(-90)" text-anchor="middle"`;
+    const yTitle = narrow ? 'x="1" y="14"' :
+      `transform="translate(16,${(top+bottom)/2}) rotate(-90)" text-anchor="middle"`;
     // Axis names as in the paper's Fig. 2: ΔL (nH) against z (mm) or x (mm).
     svg.querySelector("[data-guides]").innerHTML =
       yTicks.map(y => `<path d="M${left-3},${py(y)} H${right}" fill="none" stroke="#d0d4cb"/>
-        <text x="${left-4}" y="${py(y)+3}" text-anchor="end">${number(y,0)}</text>`).join("") +
+        <text x="${left-5}" y="${py(y)+4}" text-anchor="end">${number(y,0)}</text>`).join("") +
       `<path d="M${left},${top} V${bottom} H${right}" stroke="#7e857b" fill="none"/>
        <text class="ep-axis-title" ${yTitle}>Δ<tspan font-style="italic">L</tspan> (nH)</text>
-       <text class="ep-axis-title" x="${(left+right)/2}" y="${height-2}" text-anchor="middle"><tspan font-style="italic">${isGap ? "z" : "x"}</tspan> (mm)</text>` +
+       <text class="ep-axis-title" x="${(left+right)/2}" y="${height-5}" text-anchor="middle"><tspan font-style="italic">${isGap ? "z" : "x"}</tspan> (mm)</text>` +
       xTicks.map(x => `<path d="M${px(x)},${bottom} v3" stroke="#7e857b"/>
-        <text x="${px(x)}" y="${bottom+14}" text-anchor="middle">${number(x,isGap ? 1 : 0)}</text>`).join("");
+        <text x="${px(x)}" y="${bottom+17}" text-anchor="middle">${number(x,isGap ? 1 : 0)}</text>`).join("");
     svg.dataset.grid = key;
   }
   svg.querySelector("[data-curve]").setAttribute("points",axis.map((x,i) => `${px(x)},${py(values[i])}`).join(" "));
@@ -169,13 +169,16 @@ function mount(root, data) {
   const {x_mm:xAxis, z_mm:zAxis, full_nH:fullGrid, edge_nH:edgeGrid} = data;
   root.innerHTML = `<div class="ep-controls">
     ${control("gap", "Gap <i>z</i>", "gap z", 1.5, zAxis[0], zAxis.at(-1))}
-    ${control("lateral", "Lateral position <i>x</i>", "lateral position x", 0, xAxis[0], xAxis.at(-1))}
+    ${control("lateral", "Lateral <i>x</i>", "lateral position x", 0, xAxis[0], xAxis.at(-1))}
     <div class="ep-buttons"><button type="button" class="ep-reset" data-reset="pose">Reset position</button><button type="button" class="ep-reset" data-reset="view">Reset view</button>
       <button type="button" class="ep-reset ep-zoom" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="ep-reset ep-zoom" data-zoom="in" aria-label="Zoom in">+</button></div>
     </div><div class="ep-pair">
     ${configuration("full","Full coverage")}
     ${configuration("edge","Edge over coil")}</div>
-    <p class="ep-note">Δ<i>L</i> is relative to the rest gap <i>z</i> = 1.5 mm at <i>x</i> = 0, and both cards share each plot’s scale. The values interpolate the thin-sheet PEC model of the paper’s Fig. 2 on a grid of 0.125 mm in <i>x</i> and 0.0625 mm in <i>z</i>. Drag either drawing to orbit both.</p>`;
+    <dl class="ep-note">
+      <div><dt>Δ<i>L</i> reference</dt><dd><i>x</i> = 0 mm, <i>z</i> = 1.5 mm</dd></div>
+      <div><dt>Model grid</dt><dd>Δ<i>x</i> = 0.125 mm, Δ<i>z</i> = 0.0625 mm</dd></div>
+    </dl>`;
   const qs = selector => root.querySelector(selector);
   const positions = {gap:1.5,lateral:0};
   const controls = {};
