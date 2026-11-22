@@ -25,15 +25,6 @@ const demos = {
   ytx:{label:`${symbol.y} = −${symbol.rx}`, tag:'aliased', kind:'alias', lin:'y', ang:'rx'},
   tz:{label:symbol.rz, tag:'blind', kind:'blind', ang:'rz'},
 };
-// Small motions for the signature rings (paper Figs. 4 and 5), grouped as aliased pairs.
-const signatureMotions = [
-  {text:'+x', label:`+${symbol.x}`, amount:'0.5 mm', pose:{x:.5}},
-  {text:'+θy', label:`+${symbol.ry}`, amount:'1°', pose:{ry:1}},
-  {text:'+y', label:`+${symbol.y}`, amount:'0.5 mm', pose:{y:.5}},
-  {text:'+θx', label:`+${symbol.rx}`, amount:'1°', pose:{rx:1}},
-  {text:'−z', label:`−${symbol.z}`, amount:'0.25 mm', pose:{z:1.25}},
-  {text:'+θz', label:`+${symbol.rz}`, amount:'1°', pose:{rz:1}},
-];
 const rest = {x:0,y:0,z:1.5,rx:0,ry:0,rz:0};
 // Top view in paper Figs. 4(a) and 5(a): +x points down/right and +z outward.
 const initialCamera = {azimuth:-Math.PI/3, elevation:Math.PI/2, zoom:1};
@@ -56,13 +47,13 @@ function beadColor(n) {
 }
 function signed(n){const r=wholeNH(n);return r>0?'+'+r:r<0?'−'+(-r):'0';}
 
-// A ring of c1–c6 around c7, placed as in the top view (c1 upper right, clockwise).
+// Outer-coil signs in the top view (c1 upper right, clockwise).
 function ringSvg(delta,coils) {
   const ca=Math.cos(initialCamera.azimuth),sa=Math.sin(initialCamera.azimuth),k=11/8;
   const beads=coils.map(([x,y],i)=>{
     const cx=(k*(-sa*x+ca*y)).toFixed(2),cy=(k*(ca*x+sa*y)).toFixed(2),r=wholeNH(delta[i]);
     const glyph=r>0?'+':r<0?'−':'';
-    return `<circle cx="${cx}" cy="${cy}" r="${i===6?3.7:4.4}" fill="${beadColor(delta[i])}"/>`+
+    return `<circle cx="${cx}" cy="${cy}" r="4.4" fill="${beadColor(delta[i])}"/>`+
       (glyph?`<text x="${cx}" y="${cy}">${glyph}</text>`:'');
   }).join('');
   return `<svg viewBox="-16.5 -16.5 33 33" aria-hidden="true" focusable="false"><circle r="11" class="pv-ring-line"/>${beads}</svg>`;
@@ -513,34 +504,9 @@ const style=`<style>
 #pose-demo .pv-chip[data-selected=true]{background:#e7eee4;border-color:#34553f;box-shadow:inset 0 0 0 1px #34553f}
 #pose-demo .pv-alias-status:empty{display:none}
 #pose-demo .pv-alias-status{margin:.4rem 0 0;font-size:.9375rem;color:#4d5951;line-height:1.45}
-#pose-demo .pv-sig{margin-top:28px;padding-top:18px;border-top:1px solid var(--pv-border)}
-#pose-demo .pv-sig h3{margin:0;font-family:inherit;font-size:1.17rem;font-weight:650;letter-spacing:normal}
-#pose-demo .pv-sig-lede{margin:4px 0 14px;font-size:.9375rem;color:#4d5951;max-width:84ch;line-height:1.45}
-#pose-demo .pv-sig{--ring:76px;--mark:1.6em}
-#pose-demo .pv-sig-groups{display:flex;flex-wrap:wrap;align-items:start;gap:16px 24px}
-#pose-demo .pv-sig-grid{display:grid;align-items:center;gap:3px 4px;grid-template-rows:auto var(--ring) 1rem var(--ring);grid-template-columns:max-content var(--ring) var(--mark) var(--ring)}
-#pose-demo .pv-sig-head{text-align:center;font-size:1.0625rem;line-height:1.2;padding-bottom:3px}
-#pose-demo .pv-sig-head small{display:block;font-size:.875rem;color:#56615a}
-#pose-demo .pv-sig-plate{font-size:.9375rem;font-weight:650;padding-right:8px;line-height:1.2}
-#pose-demo .pv-ring{display:block;width:var(--ring);height:var(--ring);margin:auto;padding:2px;border:1px solid transparent;border-radius:8px;background:transparent}
-#pose-demo .pv-ring:hover{border-color:#c9cdc4;background:#fff}
-#pose-demo .pv-ring[aria-pressed=true]{border-color:#25372c;background:#fff}
-#pose-demo .pv-ring svg{display:block;width:100%;height:auto}
-#pose-demo :is(.pv-ring,.pv-chip-ring) svg circle{stroke:#262b28;stroke-width:.45}
-#pose-demo :is(.pv-ring,.pv-chip-ring) svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.8}
-#pose-demo :is(.pv-ring,.pv-chip-ring) svg text{font:600 6.6px system-ui,sans-serif;fill:#333;text-anchor:middle;dominant-baseline:central}
-#pose-demo .pv-sig-mark{text-align:center;font-size:1.1rem;font-weight:650;color:#25372c;white-space:nowrap}
-#pose-demo .pv-sig-blind{color:#56615a;font-size:.875rem;text-align:center}
-#pose-demo .pv-sig-mark[data-relation=distinct]{color:#8a948c;font-weight:500}
-@media(min-width:830px){
- #pose-demo .pv-sig-grid+.pv-sig-grid{grid-template-columns:0 var(--ring) var(--mark) var(--ring)}
- #pose-demo .pv-sig-grid+.pv-sig-grid .pv-sig-plate{display:none}
-}
-@media(max-width:829px){
- #pose-demo .pv-sig-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
- #pose-demo .pv-sig{--ring:clamp(58px,12vw,72px);--mark:1.5em}
- #pose-demo .pv-sig-grid{grid-template-columns:minmax(76px,max-content) var(--ring) var(--mark) var(--ring)}
-}
+#pose-demo .pv-chip-ring svg circle{stroke:#262b28;stroke-width:.45}
+#pose-demo .pv-chip-ring svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.8}
+#pose-demo .pv-chip-ring svg text{font:600 6.6px system-ui,sans-serif;fill:#333;text-anchor:middle;dominant-baseline:central}
 @media(max-width:700px){
  #pose-demo .pv-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
  #pose-demo .pv-scenes{gap:10px}
@@ -585,46 +551,7 @@ function markup(limits) {
     <div class="pv-scenes">${figures}</div>
     <p class="pv-key"><strong>Individual coil Δ<i>L</i> (nH) from rest at 1.5 mm</strong><span><b aria-hidden="true" style="background:${beadColors.negative}">−</b>Decrease</span><span><b aria-hidden="true" style="background:${beadColors.positive}">+</b>Increase</span><span><b aria-hidden="true" style="background:${beadColors.neutral}">0</b>Under 1 nH in magnitude</span></p>
     <div class="pv-legend"><strong data-field-name>Eddy current |K|</strong><span data-minimum>0</span><span class="pv-scale" aria-hidden="true"></span><span data-maximum></span></div>
-    <p class="pv-note" data-excitation></p>
-    <section class="pv-sig" aria-labelledby="pv-sig-title" data-signatures></section>`;
-}
-
-// Signature rings of the six small motions for both plates. Marks between a pair compare the
-// c1–c6 readings: = parallel, =− opposite, ≠ distinct. A motion that changes no coil by 1 nH is blind.
-function signatureMarkup(model) {
-  const results=signatureMotions.map(m=>evaluatePose(model,{...rest,...m.pose},-1));
-  const plates=[['hexagon','Hexagonal'],['blade','Three-blade']];
-  const relation=(a,b)=>{
-    let ab=0,aa=0,bb=0;
-    for(let i=0;i<6;i++){ab+=a[i]*b[i];aa+=a[i]*a[i];bb+=b[i]*b[i];}
-    const c=ab/(Math.sqrt(aa*bb)||1);
-    return c>.98?'same':c<-.98?'opposite':'distinct';
-  };
-  const mark={same:'=',opposite:'=−',distinct:'≠'};
-  const note={same:'aliased',opposite:'aliased, opposite signs',distinct:''};
-  const grids=[[0,1],[2,3],[4,5]].map(([a,b])=>{
-    let cells=[a,b].map((k,j)=>`<div class="pv-sig-head" style="grid-area:1/${2+2*j}">${signatureMotions[k].label}<small>${signatureMotions[k].amount}</small></div>`).join('');
-    plates.forEach(([key,name],p)=>{
-      const row=2+2*p;
-      cells+=`<div class="pv-sig-plate" style="grid-area:${row}/1">${name}</div>`;
-      [a,b].forEach((k,j)=>{
-        const m=signatureMotions[k],delta=results[k][key].delta_nH;
-        const said=delta.map((v,i)=>`c${i+1} ${signed(v)}`).join(', ');
-        cells+=`<button type="button" class="pv-ring" data-motion="${k}" style="grid-area:${row}/${2+2*j}" aria-pressed="false" title="${name}, ${m.text} ${m.amount}: ${said} nH" aria-label="Set the pose to ${m.text} ${m.amount}. ${name} plate readings in nanohenries: ${said}.">${ringSvg(delta,model.coils)}</button>`;
-        if(k===5 && delta.slice(0,6).every(v=>wholeNH(v)===0)){
-          cells+=`<div class="pv-sig-blind" style="grid-area:${row+1}/4">Blind</div>`;
-        }
-      });
-      if(a<4){
-        const r=relation(results[a][key].delta_nH,results[b][key].delta_nH);
-        cells+=`<div class="pv-sig-mark" data-relation="${r}" style="grid-area:${row}/3" aria-label="${note[r]||'distinct'}">${mark[r]}</div>`;
-      }
-    });
-    return `<div class="pv-sig-grid">${cells}</div>`;
-  }).join('');
-  return `<h3 id="pv-sig-title">Coil signatures for six motions</h3>
-    <p class="pv-sig-lede">Outer coils ${coilName(0)}–${coilName(5)}, center ${coilName(6)}. Matching (=), opposite (=−) or distinct (≠) outer-coil signatures.</p>
-    <div class="pv-sig-groups">${grids}</div>`;
+    <p class="pv-note" data-excitation></p>`;
 }
 
 function install(root,model) {
@@ -707,14 +634,14 @@ function install(root,model) {
     }
   }
   for(const c of controls)c.input.addEventListener('input',()=>{
-    leaveDemo();clearRing();
+    leaveDemo();
     pose[c.key]=Number(c.input.value);
     synchronizeInputs();schedule(true);
   });
   function zoom(factor){camera.zoom=Math.max(.65,Math.min(2.5,camera.zoom*factor));schedule();}
   function orbit(dx,dy){camera.azimuth+=dx;camera.elevation=Math.max(-Math.PI/2,Math.min(Math.PI/2,camera.elevation+dy));schedule();}
   fieldSelect.addEventListener('change',e=>{mode=e.target.value;schedule(true);});
-  root.querySelector('[data-action=pose]').addEventListener('click',()=>{leaveDemo();clearRing();Object.assign(pose,rest);synchronizeInputs();schedule(true);});
+  root.querySelector('[data-action=pose]').addEventListener('click',()=>{leaveDemo();Object.assign(pose,rest);synchronizeInputs();schedule(true);});
   root.querySelector('[data-action=view]').addEventListener('click',()=>{Object.assign(camera,initialCamera);schedule();});
   root.querySelector('[data-action=in]').addEventListener('click',()=>zoom(1.22));
   root.querySelector('[data-action=out]').addEventListener('click',()=>zoom(1/1.22));
@@ -800,7 +727,7 @@ function install(root,model) {
   }
   function runDemo(key){
     if(demo?.key===key){stopDemo();return;}
-    leaveDemo();clearRing();
+    leaveDemo();
     const d=demos[key],start=performance.now(),current={key,raf:0};
     if(d.kind==='alias'){
       comparison={fields:evaluatePose(model,{...rest,...d.from},'ring'),previousMode:mode};
@@ -824,15 +751,6 @@ function install(root,model) {
     step(start);
   }
   chips.forEach(chip=>chip.addEventListener('click',()=>runDemo(chip.dataset.demo)));
-  const signatures=root.querySelector('[data-signatures]');
-  signatures.innerHTML=signatureMarkup(model);
-  function clearRing(){signatures.querySelectorAll('.pv-ring[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'));}
-  signatures.querySelectorAll('.pv-ring').forEach(button=>button.addEventListener('click',()=>{
-    leaveDemo();clearRing();
-    Object.assign(pose,rest,signatureMotions[Number(button.dataset.motion)].pose);
-    synchronizeInputs();schedule(true);
-    signatures.querySelectorAll(`.pv-ring[data-motion="${button.dataset.motion}"]`).forEach(b=>b.setAttribute('aria-pressed','true'));
-  }));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo();});
   const ro=new ResizeObserver(()=>schedule());
   for(const s of scenes)ro.observe(s.canvas);
