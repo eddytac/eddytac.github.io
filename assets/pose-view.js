@@ -3,8 +3,8 @@
 import {loadPoseModel, evaluatePose} from "./pose-solver.js";
 
 const shapes = [
-  {key: "hexagon", name: "Hexagonal conductive plate"},
-  {key: "blade", name: "Three-blade conductive plate"},
+  {key: "hexagon", name: "Hexagonal plate"},
+  {key: "blade", name: "Three-blade plate"},
 ];
 // Motion names follow the paper: x, y, z and the rotations θx, θy, θz.
 const symbol = {x:'<i>x</i>', y:'<i>y</i>', z:'<i>z</i>', rx:'<i>θ</i><sub><i>x</i></sub>',
@@ -18,14 +18,14 @@ const axes = [
   {key:"ry", label:symbol.ry, unit:"°", step:.01},
   {key:"rz", label:symbol.rz, unit:"°", step:.05},
 ];
-// The hexagonal plate's rank loss (paper Fig. 4). Each demo moves both plates back and forth
-// between two motions; the amplitudes are matched from the model when it loads.
-const demos = {
-  xty:{label:`${symbol.x} = ${symbol.ry}`, tag:'aliased', kind:'alias', lin:'x', ang:'ry'},
-  ytx:{label:`${symbol.y} = −${symbol.rx}`, tag:'aliased', kind:'alias', lin:'y', ang:'rx'},
-  tz:{label:symbol.rz, tag:'blind', kind:'blind', ang:'rz'},
-};
 const rest = {x:0,y:0,z:1.5,rx:0,ry:0,rz:0};
+// For each 0.10 mm translation, the tilt minimizes the hexagon's six-coil
+// RMS difference on a 0.01° grid. All other coordinates stay at rest.
+const posePairs = [
+  {key:'xty', label:'Aliased', endpoints:[{x:.10}, {ry:.90}]},
+  {key:'ytx', label:'Aliased', endpoints:[{y:.10}, {rx:-.89}]},
+  {key:'tz', label:'Blind', endpoints:[{rz:0}, {rz:2}]},
+];
 // Top view in paper Figs. 4(a) and 5(a): +x points down/right and +z outward.
 const initialCamera = {azimuth:-Math.PI/3, elevation:Math.PI/2, zoom:1};
 const radians = Math.PI / 180;
@@ -51,10 +51,9 @@ function signed(n){const r=wholeNH(n);return r>0?'+'+r:r<0?'−'+(-r):'0';}
 function ringSvg(delta,coils) {
   const ca=Math.cos(initialCamera.azimuth),sa=Math.sin(initialCamera.azimuth),k=11/8;
   const beads=coils.map(([x,y],i)=>{
-    const cx=(k*(-sa*x+ca*y)).toFixed(2),cy=(k*(ca*x+sa*y)).toFixed(2),r=wholeNH(delta[i]);
-    const glyph=r>0?'+':r<0?'−':'';
-    return `<circle cx="${cx}" cy="${cy}" r="4.4" fill="${beadColor(delta[i])}"/>`+
-      (glyph?`<text x="${cx}" y="${cy}">${glyph}</text>`:'');
+    const cx=(k*(-sa*x+ca*y)).toFixed(2),cy=(k*(ca*x+sa*y)).toFixed(2);
+    return `<circle cx="${cx}" cy="${cy}" r="4.9" fill="${beadColor(delta[i])}"/>`+
+      `<text x="${cx}" y="${cy}">${signed(delta[i])}</text>`;
   }).join('');
   return `<svg viewBox="-16.5 -16.5 33 33" aria-hidden="true" focusable="false"><circle r="11" class="pv-ring-line"/>${beads}</svg>`;
 }
@@ -123,9 +122,8 @@ function ringPoints(radius,z) {
 // phase are used for both geometries and throughout the six-axis domain.
 const contourInterval = 1;
 
-// Common ceilings for the two matched translation/tilt sweeps, in A/m.
-const pairCurrentCeiling = 25000;
-const pairChangeCeiling = 5000;
+// Rounded above the maxima across all matched pairs and both plates, in A/m.
+const matchedFieldLimits = {current:20000, change:2000};
 
 function currentContours(grid) {
   const {x0,y0,nx,ny,step,values}=grid;
@@ -300,7 +298,7 @@ function drawReadings(ctx,scene,project,w,h) {
   }
 }
 
-function drawHexMotion(ctx,key,mapped,width,height) {
+function drawHexMotion(ctx,key,slot,mapped,width,height) {
   // Schematic arrows use the same plate coordinates and projection as the model.
   // Keep their printed strokes and labels legible across screen sizes and zooms.
   const center=mapped(0,0,.32);
@@ -334,27 +332,31 @@ function drawHexMotion(ctx,key,mapped,width,height) {
     }
   }
   if(key==='tz'){
-    // Opposing arrowheads follow the projected plate rim through the ±yaw sweep.
+    // The second blind-test pose has positive yaw.
     const arc=Array.from({length:45},(_,i)=>{
       const a=(-50+i*220/44)*radians;
       return point(.85*Math.cos(a),.85*Math.sin(a));
     });
-    stroke(arc,rotation);tip(arc[0],arc[2],rotation);tip(arc.at(-1),arc.at(-3),rotation);
+    stroke(arc,rotation);tip(arc.at(-1),arc.at(-3),rotation);
     const mid=arc[22];
-    label([mid[0],mid[1]-13],'θ',rotation,'z');
+    label([mid[0],mid[1]-13],'+θ',rotation,'z');
   }else{
     // In both demos the positive translation side moves downward for the paired tilt.
     const alongX=key==='xty';
     const local=(along,across,z=0)=>alongX?point(along,across,z):point(across,along,z);
     const sign=alongX?1:-1;
-    const start=local(0,-sign*.46),end=local(.90,-sign*.46);
+    if(slot===0){
+      const start=local(0,-sign*.46),end=local(.90,-sign*.46);
+      stroke([start,end],translation);
+      if(Math.hypot(end[0]-start[0],end[1]-start[1])>6)tip(end,start,translation);
+      label(local(.55,-sign*.76),alongX?'+x':'+y',translation);
+      ctx.restore();
+      return;
+    }
     const axisStart=local(0,-sign*.97),axisEnd=local(0,sign*.97);
     stroke([axisStart,axisEnd],rotation,[5,4]);
     if(Math.hypot(axisEnd[0]-axisStart[0],axisEnd[1]-axisStart[1])>8)tip(axisEnd,center,rotation);
     label([axisEnd[0],axisEnd[1]-12],alongX?'+θ':'−θ',rotation,alongX?'y':'x');
-    stroke([start,end],translation);
-    if(Math.hypot(end[0]-start[0],end[1]-start[1])>6)tip(end,start,translation);
-    label(local(.55,-sign*.76),alongX?'+x':'+y',translation);
     // A rotation in the board plane has a signed vertical displacement on either side.
     // The +z/−z labels also express that sign in a top view, where z arrows are foreshortened.
     for(const side of [-1,1]){
@@ -374,7 +376,7 @@ function drawHexMotion(ctx,key,mapped,width,height) {
   ctx.restore();
 }
 
-function drawScene(canvas,scene,pose,camera,showCurrent) {
+function drawScene(canvas,scene,pose,camera,showCurrent,comparison) {
   const box=canvas.getBoundingClientRect(), w=box.width,h=box.height;
   if(!w || !h) return;
   const ratio=Math.min(2,window.devicePixelRatio||1);
@@ -427,7 +429,9 @@ function drawScene(canvas,scene,pose,camera,showCurrent) {
     }
   }
   if(camera.elevation<0){plate();board();} else {board();plate();}
-  if(scene.key==='hexagon' && scene.motionKey)drawHexMotion(ctx,scene.motionKey,mapped,w,h);
+  if(scene.key==='hexagon' && comparison && (comparison.key!=='tz' || comparison.end===1)){
+    drawHexMotion(ctx,comparison.key,comparison.end,mapped,w,h);
+  }
   drawReadings(ctx,scene,project,w,h);
   const origin=project([0,0,0]),start=[w<200?18:25,w<200?26:34],ls=Math.min(18,Math.min(w,h)*.10);
   ctx.font='13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -463,7 +467,7 @@ const style=`<style>
 #pose-demo input[type=range]{display:block;min-width:0;width:100%;margin:4px 0 0;height:24px;accent-color:#a24c31;cursor:pointer}
 #pose-demo button{font:inherit;cursor:pointer;color:var(--pv-ink)}
 #pose-demo :is(button,input,canvas):focus-visible{outline:2px solid var(--pv-copper);outline-offset:2px}
-#pose-demo .pv-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:17px 0;border-block:1px solid var(--pv-border);padding:10px 0}
+#pose-demo .pv-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 4px;border-block:1px solid var(--pv-border);padding:10px 0}
 #pose-demo .pv-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #pose-demo .pv-toolbar button{background:transparent;border:1px solid #b7bdb2;border-radius:3px;padding:5px 9px;min-height:38px;font-size:.9375rem}
 #pose-demo .pv-toolbar button[data-action=pose]{border-color:#25372c;background:#25372c;color:#fff;font-weight:650}
@@ -472,7 +476,6 @@ const style=`<style>
 #pose-demo .pv-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,22px)}
 #pose-demo .pv-scene{margin:0;min-width:0}
 #pose-demo .pv-title{margin:0;font-family:inherit;font-size:clamp(1rem,1.5vw,1.125rem);line-height:1.25;font-weight:650;letter-spacing:normal}
-#pose-demo .pv-coil-difference{margin:.4rem 0;color:#25372c;font-size:1rem;font-variant-numeric:tabular-nums}
 #pose-demo canvas{display:block;width:100%;height:auto;aspect-ratio:1.27;touch-action:none;cursor:grab;border-bottom:1px solid var(--pv-border)}
 #pose-demo canvas:active{cursor:grabbing}
 #pose-demo .pv-a11y{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -485,96 +488,122 @@ const style=`<style>
 #pose-demo .pv-note{font-size:.9375rem;color:#4d5951;margin:9px 0 0;line-height:1.45}
 #pose-demo sub{font-size:.72em;line-height:0}
 #pose-demo .pv-sym{font-size:1.0625rem}
-#pose-demo .pv-alias{margin:.6rem 0 0;container-type:inline-size}
-#pose-demo .pv-alias-title{margin:0 0 .4rem;font-size:1rem;font-weight:600;color:#25372c}
-#pose-demo .pv-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#pose-demo .pv-chip{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;padding:6px 2px;border:1px solid #9aa39a;border-radius:5px;background:#f6f6ef;line-height:1.2}
-#pose-demo .pv-chip-sym{font-size:1.125rem;font-weight:650;white-space:nowrap}
-#pose-demo .pv-chip-ring{width:52px;height:52px;display:block}
-#pose-demo .pv-chip-ring svg{width:100%;height:100%;display:block}
-#pose-demo .pv-chip-action{display:inline-flex;align-items:center;gap:5px;font-size:.875rem;font-weight:600}
-#pose-demo .pv-chip-action svg{width:10px;height:10px;fill:currentColor}
-@container (max-width:248px){
- #pose-demo .pv-chips{grid-template-columns:1fr}
- #pose-demo .pv-chip{grid-template-columns:42px 1fr auto;align-items:center;gap:5px;padding:2px 7px}
- #pose-demo .pv-chip-ring{grid-column:1;grid-row:1;width:42px;height:42px}
- #pose-demo .pv-chip-sym{grid-column:2;grid-row:1;justify-self:start}
-}
-#pose-demo .pv-chip:hover{border-color:#25372c}
-#pose-demo .pv-chip[data-selected=true]{background:#e7eee4;border-color:#34553f;box-shadow:inset 0 0 0 1px #34553f}
-#pose-demo .pv-alias-status:empty{display:none}
-#pose-demo .pv-alias-status{margin:.4rem 0 0;font-size:.9375rem;color:#4d5951;line-height:1.45}
-#pose-demo .pv-chip-ring svg circle{stroke:#262b28;stroke-width:.45}
-#pose-demo .pv-chip-ring svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.8}
-#pose-demo .pv-chip-ring svg text{font:600 6.6px system-ui,sans-serif;fill:#333;text-anchor:middle;dominant-baseline:central}
+#pose-demo .pv-matches{margin-top:24px}
+#pose-demo .pv-matches .pv-note{margin:4px 0 12px}
+#pose-demo .pv-pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+#pose-demo .pv-pair{min-width:0;padding:12px clamp(8px,1.2vw,16px);border:1px solid var(--pv-border);border-radius:5px}
+#pose-demo .pv-pair h4{margin:0 0 7px;color:#354637;font-family:inherit;font-size:1rem;font-weight:600;line-height:1.2}
+#pose-demo .pv-endpoints{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:center}
+#pose-demo .pv-endpoint{display:grid;justify-items:center;gap:1px;padding:4px 0;border:1px solid transparent;background:transparent;border-radius:4px;min-width:0;font-size:.96rem;font-variant-numeric:tabular-nums}
+#pose-demo .pv-endpoint:hover,#pose-demo .pv-endpoint[aria-pressed=true]{border-color:#9aa39a;background:#f2f4ec}
+#pose-demo .pv-endpoint strong{font-weight:630;white-space:nowrap}
+#pose-demo .pv-endpoint svg{display:block;width:min(100%,96px);height:auto}
+#pose-demo .pv-endpoint svg circle{stroke:#3f4941;stroke-width:.32}
+#pose-demo .pv-endpoint svg .pv-ring-line{fill:none;stroke:#b4b4b4;stroke-width:.7}
+#pose-demo .pv-endpoint svg text{font:600 4.2px system-ui,sans-serif;fill:#222;text-anchor:middle;dominant-baseline:central}
+#pose-demo .pv-similar{font-size:1.3rem;color:#556359}
+#pose-demo .pv-metric{border-top:1px solid var(--pv-border);margin:8px 0 4px;padding-top:7px;font-size:.9375rem;line-height:1.35}
+#pose-demo .pv-metric strong{display:block}
+#pose-demo .pv-rms{margin:0;display:grid;grid-template-columns:1fr auto;gap:1px 8px;font-size:.9375rem;font-variant-numeric:tabular-nums}
+#pose-demo .pv-rms dd{margin:0;text-align:right}
 @media(max-width:700px){
  #pose-demo .pv-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
  #pose-demo .pv-scenes{gap:10px}
- #pose-demo .pv-title{min-height:2.5em}
  #pose-demo .pv-legend strong{flex-basis:100%}
  #pose-demo canvas{aspect-ratio:.99;min-height:185px}
 }
 @media(max-width:480px){
  #pose-demo .pv-scenes{grid-template-columns:1fr;gap:16px}
- #pose-demo .pv-title{min-height:0}
  #pose-demo canvas{aspect-ratio:1.55;min-height:195px}
 }
 
 </style>`;
 
-function markup(limits) {
+function poseLabel(offset) {
+  const [axis,value]=Object.entries(offset)[0];
+  if(value===0)return 'Rest (0°)';
+  const number=(value>0?'+':'')+formatted(value,2);
+  return symbol[axis]+' '+number+(axes.find(a=>a.key===axis).unit==='mm'?' mm':'°');
+}
+
+function matchedPosesMarkup(model) {
+  const outerCoils=model.coils.slice(0,6);
+  const cards=posePairs.map(pair=>{
+    const results=pair.endpoints.map(offset=>evaluatePose(model,{...rest,...offset},-1));
+    const endpoints=pair.endpoints.map((offset,index)=>{
+      const readings=results[index].hexagon.delta_nH.slice(0,6);
+      return `<button type="button" class="pv-endpoint" data-pair="${pair.key}" data-end="${index}" aria-pressed="false">
+        <strong>${poseLabel(offset)}</strong>${ringSvg(readings,outerCoils)}
+        <span class="pv-a11y">Hexagon coil changes in nH, coils 1 through 6: ${readings.map(signed).join(', ')}. Show this pose.</span>
+      </button>`;
+    });
+    const differences=shapes.map(({key})=>{
+      const a=results[0][key].delta_nH,b=results[1][key].delta_nH;
+      const squared=outerCoils.reduce((sum,_,i)=>sum+(a[i]-b[i])**2,0);
+      const rms=Math.sqrt(squared/outerCoils.length);
+      return `<dt>${key==='hexagon'?'Hexagon':'Three-blade'}</dt><dd>${formatted(rms,1)} nH</dd>`;
+    }).join('');
+    return `<section class="pv-pair"><h4>${pair.label}</h4>
+      <div class="pv-endpoints">${endpoints.join('<span class="pv-similar" aria-label="similar hexagon readings">≈</span>')}</div>
+      <p class="pv-metric" id="pv-metric-${pair.key}"><strong>Inductance difference between poses</strong>Root mean square across six outer coils</p>
+      <dl class="pv-rms" aria-labelledby="pv-metric-${pair.key}">${differences}</dl></section>`;
+  }).join('');
+  return `<section class="pv-matches" aria-labelledby="pv-matches-title">
+    <h3 class="pv-title" id="pv-matches-title">Matched poses near rest</h3>
+    <p class="pv-note">Rings show the hexagon’s six coil readings (Δ<i>L</i> in nH).</p>
+    <div class="pv-pairs">${cards}</div></section>`;
+}
+
+function markup(limits,model) {
   const endpoint=(value,unit)=>String(value).replace('-','−')+(unit==='mm'?' mm':'°');
   const inputs=limits.map(a=>`<div class="pv-input"><label for="pv-${a.key}"><span class="pv-sym">${a.key==='z'?a.label+' gap':a.label}</span><output for="pv-${a.key}" data-value="${a.key}"></output></label>
     <input type="range" id="pv-${a.key}" min="${a.min}" max="${a.max}" step="${a.step}" value="${rest[a.key]}">
     <div class="pv-limits" aria-hidden="true"><span>${endpoint(a.min,a.unit)}</span><span>${endpoint(a.max,a.unit)}</span></div></div>`).join('');
-  const chips=Object.entries(demos).map(([key,d])=>`<button type="button" class="pv-chip" data-demo="${key}" data-kind="${d.kind}" aria-pressed="false">
-    <span class="pv-chip-sym">${d.label}</span><span class="pv-chip-ring" aria-hidden="true"></span>
-    <span class="pv-chip-action"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 1l9 5-9 5z"/></svg>${d.tag}</span></button>`).join('');
-  const hexControls=`<div class="pv-alias" role="group" aria-labelledby="pv-alias-title">
-    <p class="pv-alias-title" id="pv-alias-title">Outer-coil response near rest</p>
-    <div class="pv-chips">${chips}</div>
-    <p class="pv-alias-status" data-demo-status aria-live="polite" hidden></p></div>`;
-  const figures=shapes.map(shape=>`<figure class="pv-scene" data-shape="${shape.key}">
-    <h3 class="pv-title">${shape.name}</h3>
-    <canvas role="img" tabindex="0" aria-label="${shape.name} and coil array. Drag to orbit or use the arrow keys. Use plus or minus to zoom." aria-describedby="pv-readings-${shape.key}"></canvas>
-    <p class="pv-coil-difference" data-coil-difference hidden>Coil difference <strong></strong> nH RMS · c₁–c₆</p>
-    <div class="pv-a11y" id="pv-readings-${shape.key}">Coil inductance changes in nanohenries.
-      ${Array.from({length:7},(_,i)=>`<span>Coil ${i+1}, <span data-reading>0</span>. </span>`).join('')}
-    </div>
-    ${shape.key==='hexagon'?hexControls:''}
-  </figure>`).join('');
+  const figures=shapes.map(shape=>{
+    const id=`pv-readings-${shape.key}`;
+    return `<figure class="pv-scene" data-shape="${shape.key}">
+      <h3 class="pv-title">${shape.name}</h3>
+      <canvas role="img" tabindex="0" aria-label="${shape.name} and coil array. Drag to orbit or use the arrow keys. Use plus or minus to zoom." aria-describedby="${id}"></canvas>
+      <div class="pv-a11y" id="${id}">Individual coil ΔL (nH) from rest at 1.5 mm.
+        ${Array.from({length:7},(_,i)=>`<span>Coil ${i+1}, <span data-reading>0</span>. </span>`).join('')}
+      </div>
+    </figure>`;
+  }).join('');
   return style+`<div class="pv-inputs">${inputs}</div>
-    <div class="pv-toolbar"><label>Show <select data-field><option value="current">Eddy current |K|</option><option value="pair" hidden disabled>Current change from first pose |ΔK|</option><option value="change">Change from rest Δ|K|</option><option value="bare">Conductive plate only</option></select></label>
+    <div class="pv-toolbar"><label>Show <select data-field>
+      <option value="current">Eddy current |K|</option>
+      <option value="change">Change from rest · |K| − |K₀|</option>
+      <option value="bare">Conductive plate only</option></select></label>
       <div class="pv-actions"><button type="button" data-action="pose">Reset pose</button><button type="button" data-action="view">Reset view</button>
       <button type="button" data-action="out" aria-label="Zoom out">−</button><button type="button" data-action="in" aria-label="Zoom in">+</button></div>
     </div>
     <div class="pv-scenes">${figures}</div>
     <p class="pv-key"><strong>Individual coil Δ<i>L</i> (nH) from rest at 1.5 mm</strong><span><b aria-hidden="true" style="background:${beadColors.negative}">−</b>Decrease</span><span><b aria-hidden="true" style="background:${beadColors.positive}">+</b>Increase</span><span><b aria-hidden="true" style="background:${beadColors.neutral}">0</b>Under 1 nH in magnitude</span></p>
     <div class="pv-legend"><strong data-field-name>Eddy current |K|</strong><span data-minimum>0</span><span class="pv-scale" aria-hidden="true"></span><span data-maximum></span></div>
-    <p class="pv-note" data-excitation></p>`;
+    <p class="pv-note" data-excitation></p>
+    ${matchedPosesMarkup(model)}`;
 }
 
 function install(root,model) {
   const limits=axes.map((axis,i)=>({...axis,min:model.ranges[i][0],max:model.ranges[i][1]}));
-  root.innerHTML=markup(limits);
+  root.innerHTML=markup(limits,model);
   const pose={...rest},camera={...initialCamera};
   let mode="current",pending=0,dirty=true,restFields,comparison=null;
   const fieldSelect=root.querySelector('[data-field]');
-  const pairOption=fieldSelect.querySelector('[value="pair"]');
   const controls=limits.map(a=>({...a,input:root.querySelector('#pv-'+a.key),value:root.querySelector(`[data-value="${a.key}"]`)}));
   const spirals=model.coils.map(([x,y])=>coilPoints(x,y));
-  const scenes=shapes.map(({key})=>{
-    const el=root.querySelector(`[data-shape="${key}"]`);
-    return {key,el,canvas:el.querySelector('canvas'),readings:[...el.querySelectorAll('[data-reading]')],difference:el.querySelector('[data-coil-difference]'),outline:model.plates[key].outline,
+  const scenes=[...root.querySelectorAll('.pv-scene')].map(el=>{
+    const key=el.dataset.shape;
+    return {key,canvas:el.querySelector('canvas'),
+      readings:[...el.querySelectorAll('[data-reading]')],outline:model.plates[key].outline,
       boardTop:ringPoints(12.1,0),boardLow:ringPoints(12.1,-.8),coils:spirals,centers:model.coils,texture:null};
   });
   const peakLabel=root.querySelector('[data-maximum]'),excitation=root.querySelector('[data-excitation]');
   function frame(){
     pending=0;
     if(dirty){
-      const results=evaluatePose(model,pose,mode==='bare'?-1:'ring');
       const change=mode==='change';
-      const pairField=mode==='pair';
+      const results=evaluatePose(model,pose,mode==='bare'?-1:'ring');
       if(change && !restFields){
         const atRest=axes.every(({key})=>pose[key]===rest[key]);
         const ref=atRest?results:evaluatePose(model,rest,'ring');
@@ -582,49 +611,34 @@ function install(root,model) {
       }
       let maxColor=0;
       for(const scene of scenes){
-        const first=comparison?.fields[scene.key];
-        scene.values=results[scene.key].currents.map((p,k)=>{
-          if(pairField){
-            const a=first.currents[k];
-            return Math.hypot(p[2]-a[2],p[3]-a[3]);
-          }
+        const r=results[scene.key];
+        scene.delta=r.delta_nH;
+        scene.readings.forEach((reading,i)=>{reading.textContent=signed(scene.delta[i]);});
+        scene.values=r.currents.map((p,k)=>{
           const magnitude=Math.hypot(p[2],p[3]);
           const value=change?magnitude-restFields[scene.key][k]:magnitude;
-          maxColor=Math.max(maxColor,Math.abs(value));return value;
+          maxColor=Math.max(maxColor,Math.abs(value));
+          return value;
         });
       }
-      if(comparison)maxColor=mode==='current'?pairCurrentCeiling:pairChangeCeiling;
+      if(comparison && mode!=='bare')maxColor=matchedFieldLimits[mode];
       for(const scene of scenes){
         const r=results[scene.key];
-        const first=comparison?.fields[scene.key];
-        const stream=r.streamfunction;
-        if(pairField){
-          // Each evaluation owns its grid. In plate coordinates, Δψ traces the vector difference ΔK.
-          const base=first.streamfunction.values;
-          for(let i=0;i<stream.values.length;i++)stream.values[i]-=base[i];
-        }
-        scene.delta=r.delta_nH;
-        scene.texture=mode==='bare'?null:currentTexture(r.currents,stream,scene.outline,model.fieldStep_mm,scene.values,maxColor,change);
-        scene.readings.forEach((reading,i)=>{reading.textContent=signed(r.delta_nH[i]);});
-        scene.difference.hidden=!first;
-        if(first){
-          const squared=r.delta_nH.slice(0,6).reduce((sum,v,i)=>sum+(v-first.delta_nH[i])**2,0);
-          scene.difference.querySelector('strong').textContent=formatted(Math.sqrt(squared/6),1);
-        }
+        scene.texture=mode==='bare'?null:currentTexture(r.currents,r.streamfunction,scene.outline,model.fieldStep_mm,scene.values,maxColor,change);
       }
       root.querySelector('.pv-legend').style.display=mode==='bare'?'none':'flex';
-      root.querySelector('[data-field-name]').textContent=pairField?'Current change |ΔK|':change?'Change from rest Δ|K|':'Eddy current |K|';
+      root.querySelector('[data-field-name]').textContent=change?'From rest |K| − |K₀|':'Eddy current |K|';
       root.querySelector('.pv-scale').style.background=change ? (maxColor?'linear-gradient(90deg,'+changeStops.join(',')+')':'#fff') : '';
       root.querySelector('[data-minimum]').textContent=change && maxColor?'−'+formatted(maxColor/1000,2):'0';
       peakLabel.textContent=(change && maxColor?'+':'')+formatted(maxColor/1000,2)+' kA/m';
-      const levels=`Contours ${contourInterval.toFixed(1)} A apart`;
-      const scaleNote=change?'Red = stronger, blue = weaker · symmetric log scale, linear within ±0.05 kA/m.':
-        pairField?`${levels} in the change from the first pose, at matching points on each plate.`:`${levels}.`;
       excitation.hidden=mode==='bare';
-      if(!excitation.hidden)excitation.innerHTML=`${coilName(0)}–${coilName(5)} driven in phase at 1 A each. ${scaleNote}`;
+      if(!excitation.hidden){
+        const scale=change?'Red = stronger, blue = weaker. Symmetric log scale, linear within ±0.05 kA/m.':'Square-root color scale. Contours '+contourInterval.toFixed(1)+' A apart.';
+        excitation.innerHTML=`Underside current · ${coilName(0)}–${coilName(5)} at 1 A each, in phase. ${scale}`;
+      }
       dirty=false;
     }
-    for(const scene of scenes) drawScene(scene.canvas,scene,pose,camera,mode!=='bare');
+    for(const scene of scenes)drawScene(scene.canvas,scene,pose,camera,mode!=='bare',comparison);
   }
   function schedule(physics=false){dirty ||= physics;if(!pending) pending=requestAnimationFrame(frame);}
   function synchronizeInputs(){
@@ -634,14 +648,14 @@ function install(root,model) {
     }
   }
   for(const c of controls)c.input.addEventListener('input',()=>{
-    leaveDemo();
+    leaveComparison();
     pose[c.key]=Number(c.input.value);
     synchronizeInputs();schedule(true);
   });
   function zoom(factor){camera.zoom=Math.max(.65,Math.min(2.5,camera.zoom*factor));schedule();}
   function orbit(dx,dy){camera.azimuth+=dx;camera.elevation=Math.max(-Math.PI/2,Math.min(Math.PI/2,camera.elevation+dy));schedule();}
   fieldSelect.addEventListener('change',e=>{mode=e.target.value;schedule(true);});
-  root.querySelector('[data-action=pose]').addEventListener('click',()=>{leaveDemo();Object.assign(pose,rest);synchronizeInputs();schedule(true);});
+  root.querySelector('[data-action=pose]').addEventListener('click',()=>{leaveComparison();Object.assign(pose,rest);synchronizeInputs();schedule(true);});
   root.querySelector('[data-action=view]').addEventListener('click',()=>{Object.assign(camera,initialCamera);schedule();});
   root.querySelector('[data-action=in]').addEventListener('click',()=>zoom(1.22));
   root.querySelector('[data-action=out]').addEventListener('click',()=>zoom(1/1.22));
@@ -677,81 +691,20 @@ function install(root,model) {
       e.preventDefault();
     });
   }
-  // Aliasing demos: match the hexagon readings of a 0.2 mm shift with a rotation, then move
-  // both plates between the two. The hexagonal plate's readings hold while the three-blade plate's change.
-  const hexReadings=p=>evaluatePose(model,{...rest,...p},-1).hexagon.delta_nH;
-  const bladeReadings=p=>evaluatePose(model,{...rest,...p},-1).blade.delta_nH;
-  const peak=a=>Math.max(...a.slice(0,6).map(Math.abs));
-  for(const [key,d] of Object.entries(demos)){
-    if(d.kind==='alias'){
-      const a=hexReadings({[d.lin]:.2}),b=hexReadings({[d.ang]:1});
-      let ab=0,bb=0;for(let i=0;i<6;i++){ab+=a[i]*b[i];bb+=b[i]*b[i];}
-      let angle=ab/bb,shift=.2;
-      const limit=.95*model.ranges[axes.findIndex(x=>x.key===d.ang)][1];
-      if(Math.abs(angle)>limit){shift*=limit/Math.abs(angle);angle=Math.sign(angle)*limit;}
-      d.from={[d.lin]:shift};d.to={[d.ang]:angle};
-      d.note=`First pose ${symbol[d.lin]} = ${formatted(shift,2)} mm · second pose ${symbol[d.ang]} = ${formatted(angle,2)}°. Coil differences are relative to the first pose.`;
-    }else{
-      d.from={rz:-2};d.to={rz:2};
-      d.note=`Yaw ±2° · peak coil change at +2° from rest is ${formatted(peak(hexReadings({rz:2})),1)} nH for the hexagon and ${formatted(peak(bladeReadings({rz:2})),1)} nH for the three-blade plate.`;
-    }
-    const signs=hexReadings(d.kind==='alias'?d.from:d.to);
-    root.querySelector(`[data-demo="${key}"] .pv-chip-ring`).innerHTML=ringSvg(signs,model.coils.slice(0,6));
-  }
-  const statusLine=root.querySelector('[data-demo-status]');
-  statusLine.hidden=true;
-  const chips=[...root.querySelectorAll('[data-demo]')];
-  const hexScene=scenes.find(scene=>scene.key==='hexagon');
-  let demo=null;
-  function setChip(key,on){
-    const chip=chips.find(c=>c.dataset.demo===key);
-    chip.setAttribute('aria-pressed',on?'true':'false');
-    chip.querySelector('.pv-chip-action path').setAttribute('d',on?'M2 1h3v10H2z M7 1h3v10H7z':'M2 1l9 5-9 5z');
-  }
-  function stopDemo(){
-    if(!demo)return;
-    cancelAnimationFrame(demo.raf);setChip(demo.key,false);demo=null;
-  }
-  function leaveDemo(){
-    stopDemo();
-    if(hexScene.motionKey){
-      const selected=chips.find(chip=>chip.dataset.demo===hexScene.motionKey);
-      delete selected.dataset.selected;
-      selected.removeAttribute('aria-current');
-      hexScene.motionKey=null;
-    }
-    if(comparison && mode==='pair')fieldSelect.value=mode=comparison.previousMode;
+  const endpoints=[...root.querySelectorAll('.pv-endpoint')];
+  function leaveComparison(){
+    if(!comparison)return;
+    endpoints.forEach(button=>button.setAttribute('aria-pressed','false'));
     comparison=null;
-    pairOption.hidden=pairOption.disabled=true;
-    statusLine.hidden=true;
   }
-  function runDemo(key){
-    if(demo?.key===key){stopDemo();return;}
-    leaveDemo();
-    const d=demos[key],start=performance.now(),current={key,raf:0};
-    if(d.kind==='alias'){
-      comparison={fields:evaluatePose(model,{...rest,...d.from},'ring'),previousMode:mode};
-      pairOption.hidden=pairOption.disabled=false;
-      fieldSelect.value=mode='pair';
-    }
-    hexScene.motionKey=key;
-    const selected=chips.find(chip=>chip.dataset.demo===key);
-    selected.dataset.selected='true';
-    selected.setAttribute('aria-current','true');
-    demo=current;setChip(key,true);statusLine.hidden=false;statusLine.innerHTML=d.note;
-    const step=now=>{
-      if(demo!==current)return;
-      const s=(1-Math.cos(2*Math.PI*(now-start)/5200))/2;
-      Object.assign(pose,rest);
-      for(const [k,v] of Object.entries(d.from))pose[k]+=v*(1-s);
-      for(const [k,v] of Object.entries(d.to))pose[k]+=v*s;
-      synchronizeInputs();schedule(true);
-      current.raf=requestAnimationFrame(step);
-    };
-    step(start);
-  }
-  chips.forEach(chip=>chip.addEventListener('click',()=>runDemo(chip.dataset.demo)));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo();});
+  for(const button of endpoints)button.addEventListener('click',()=>{
+    const pair=posePairs.find(item=>item.key===button.dataset.pair);
+    const end=Number(button.dataset.end);
+    comparison={key:pair.key,end};
+    endpoints.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    Object.assign(pose,rest,pair.endpoints[end]);
+    synchronizeInputs();schedule(true);
+  });
   const ro=new ResizeObserver(()=>schedule());
   for(const s of scenes)ro.observe(s.canvas);
   synchronizeInputs();schedule(true);
@@ -759,7 +712,6 @@ function install(root,model) {
 
 const root=document.getElementById('pose-demo');
 if(root){
-  root.textContent='The 3D plate comparison loads as you scroll to it.';
   let started=false;
   const start=async()=>{
     if(started)return;

@@ -568,14 +568,42 @@ figcaption span {
 .application-media {
   aspect-ratio: 16/9;
 }
-.application-media.grasp {
-  aspect-ratio: 2.25;
-  display: grid;
-  place-items: center;
-  background: #f6f5f1;
+.pen-contact {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
 }
-.grasp img {
-  width: 92%;
+.application-list .grasp-study {
+  display: block;
+}
+.grasp-intro,
+.grasp-figures {
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.87fr);
+  gap: clamp(16px, 2.4vw, 34px);
+}
+.grasp-intro {
+  align-items: start;
+  margin-bottom: 20px;
+}
+.grasp-intro p {
+  max-width: 72ch;
+}
+.grasp-figures img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: white;
+}
+.grasp-figures p {
+  margin: 4px 0 0;
+  max-width: 72ch;
+  color: var(--muted);
 }
 footer {
   border-top: 1px solid var(--rule);
@@ -654,6 +682,12 @@ footer {
     grid-template-columns: 1fr;
     gap: 14px;
   }
+  .grasp-intro,
+  .grasp-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grasp-intro { gap: 0; }
+  .grasp-figures figure:first-child img { max-width: 360px; }
 }
 @media (max-width: 625px) {
   .topbar {

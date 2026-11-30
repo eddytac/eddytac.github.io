@@ -176,7 +176,6 @@ function mount(root, data) {
     ${configuration("edge","Edge over coil")}</div>
     <dl class="ep-note">
       <div><dt>Δ<i>L</i> reference</dt><dd><i>x</i> = 0 mm, <i>z</i> = 1.5 mm</dd></div>
-      <div><dt>Model grid</dt><dd>Δ<i>x</i> = 0.125 mm, Δ<i>z</i> = 0.0625 mm</dd></div>
     </dl>`;
   const qs = selector => root.querySelector(selector);
   const positions = {gap:1.5,lateral:0};

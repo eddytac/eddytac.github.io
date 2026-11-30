@@ -8,7 +8,7 @@
     <title>EddyTac: A 6-Axis Inductive Tactile Sensor Using Coplanar PCB Coils and a Passive Conductive Plate</title>
     <meta
       name="description"
-      content="EddyTac is a thin six-axis inductive tactile sensor. Explore the conductive plate and coils, the fabrication process, and a recorded six-axis test."
+      content="Explore how EddyTac measures three forces and three moments, locates the center of pressure, and localizes a pinch grasp along a bar."
     />
     <link rel="icon" type="image/svg+xml" href="assets/eddytac-mark.svg" />
     <link rel="stylesheet" href="assets/site.css" />
@@ -57,8 +57,7 @@
           </p>
         </header>
         <p class="overview-summary">
-          EddyTac measures three forces and three moments with a conductive plate suspended in
-          silicone. Its six edges cross six sensing coils, each responding differently as the plate moves.
+          Six coils sense the motion of a conductive plate embedded in silicone. Each coil sits beneath a different edge.
         </p>
         <div class="overview-figures">
           <figure class="device-figure">
@@ -90,14 +89,14 @@
                   <circle cx="255" cy="296" r="2.4" />
                 </g>
                 <g class="layer-labels">
-                  <text x="16" y="68">Silicone cover</text>
-                  <text x="16" y="149">Copper plate</text>
-                  <text x="16" y="228">Silicone pillars</text>
+                  <text x="16" y="68">Cover silicone</text>
+                  <text x="16" y="149">Conductive plate</text>
+                  <text x="16" y="228">Pillared silicone</text>
                   <text x="16" y="316">Coil board</text>
                 </g>
               </svg>
             </div>
-            <figcaption>Sensor stack</figcaption>
+            <figcaption>Exploded view</figcaption>
           </figure>
           <figure class="device-figure">
             <div class="device-art device-photo">
@@ -108,7 +107,7 @@
                 alt="The built sensor showing the conductive plate through the clear silicone."
               />
             </div>
-            <figcaption>Assembled prototype</figcaption>
+            <figcaption>Assembled sensor</figcaption>
           </figure>
         </div>
       </section>
@@ -116,11 +115,11 @@
         <dl class="specs wrap">
           <div>
             <dt>3.1 <span>mm</span></dt>
-            <dd>Sensor stack thickness</dd>
+            <dd>Sensor thickness</dd>
           </div>
           <div>
             <dt>25.8 <span>mm</span></dt>
-            <dd>Contact pad diameter</dd>
+            <dd>Sensing area diameter</dd>
           </div>
           <div>
             <dt>6 <span>axes</span></dt>
@@ -138,8 +137,8 @@
             <h2 id="principle-title">An edge across a coil</h2>
           </div>
           <p>
-            A plate edge makes the coil sensitive to lateral motion as well as gap.
-            The diagram shows the top winding. The model uses a 6 mm coil with four layers of 11 turns each.
+            A plate edge makes coil inductance sensitive to both gap and lateral motion.
+            The 6 mm coil has four layers of 11 turns. Only the top winding is shown.
           </p>
         </div>
         <div id="principle-demo"></div>
@@ -151,17 +150,20 @@
       </section>
       <section id="pose-comparison" class="section wrap pose-comparison" aria-labelledby="pose-title">
         <div class="section-head">
-          <div><h2 id="pose-title">Hexagon and three-blade plates</h2></div>
+          <div><h2 id="pose-title">Plate shapes</h2></div>
           <p>
-            Each plate sits over six sensing coils and a central auxiliary coil.
-            The edge directions determine which motions the sensing coils can distinguish.
+            Two motions can give nearly identical coil readings on the hexagon, even when local currents differ.
+            The three-blade plate separates these motions.
           </p>
         </div>
         <div id="pose-demo"></div>
         <p class="pose-model-note">
-          The thin-sheet perfect-conductor model uses a 0.125 mm mesh. The maps show the plate’s underside
-          current. Across 164 test poses per coil, Δ<i>L</i> agreed with the full solver
-          within 0.4 nH for the hexagon and 0.7 nH for the three-blade plate.
+          Turning the three-blade edges 6° places them 0.83 mm from the coil centers and raises
+          modeled sensitivity in the weakest direction to 1.3 times its initial value.
+        </p>
+        <p class="pose-model-note">
+          In this comparison, the displayed Δ<i>L</i> agreed with the full thin-sheet
+          perfect-conductor solver within 0.4 nH (hexagon) and 0.7 nH (three-blade).
         </p>
         <noscript><p>Enable JavaScript to explore the six-axis simulation.</p></noscript>
       </section>
@@ -175,11 +177,11 @@
               src="assets/fabrication-mold.webp"
               width="720"
               height="555"
-              alt="A patterned mold and its first lid form the pillar layer and the pocket."
+              alt="Liquid silicone fills the pillar pattern of the mold base, and the boss on the first lid leaves a pocket in the shape of the conductive plate."
             />
-            <h3>Cast the pillared layer</h3>
+            <h3>Cast the pillared silicone</h3>
             <p>
-              The first lid forms a pocket for the plate in the silicone.
+              The boss on the first lid leaves a pocket in the shape of the conductive plate.
             </p>
           </li>
           <li>
@@ -187,30 +189,30 @@
               src="assets/fabrication-cover.webp"
               width="720"
               height="555"
-              alt="The conductive plate sits in the molded pocket before the second lid closes."
+              alt="The conductive plate sits in the pocket, and a second pour forms the cover silicone over it."
             />
             <h3>Embed the conductive plate</h3>
-            <p>Seat the plate in the pocket and cast the silicone cover with the second lid.</p>
+            <p>A second pour forms the cover silicone, and the plug on the second lid flattens the contact surface.</p>
           </li>
           <li>
             <img
               src="assets/fabrication-adhesive.webp"
               width="720"
               height="555"
-              alt="Guide rails set the squeegee height over the coil board."
+              alt="A squeegee running on guide rails spreads silicone adhesive on the coil board."
             />
             <h3>Coat the coil board</h3>
-            <p>A rail-guided squeegee spreads a 0.2 mm layer of silicone adhesive.</p>
+            <p>A squeegee on guide rails spreads a 0.2 mm layer of silicone adhesive.</p>
           </li>
           <li>
             <img
               src="assets/fabrication-bond.webp"
               width="720"
               height="555"
-              alt="The cured pad is aligned over the coil board for bonding."
+              alt="Pins on the aligner position the cured silicone stack over the coils."
             />
-            <h3>Align and bond the pad</h3>
-            <p>Pins align the cured pad with the coils as the adhesive sets.</p>
+            <h3>Place the silicone stack</h3>
+            <p>Pins on the aligner position the cured stack over the coils.</p>
           </li>
         </ol>
       </section>
@@ -218,10 +220,10 @@
         <div class="wrap">
           <div class="section-head">
             <div>
-              <h2 id="evaluation-title">Six axes on the test bench</h2>
+              <h2 id="evaluation-title">Six-axis test</h2>
             </div>
             <p>
-              A 57 s held-out test compares the gripper-finger sensor’s live estimates with an ATI Gamma reference.
+              Real-time estimates against an ATI Gamma reference over 57.4 s of a separate test session.
             </p>
           </div>
           <div id="trial-player" class="media-pair">
@@ -242,7 +244,7 @@
                   aria-label="Six-axis loading test with the active axis highlighted"
                 ></video>
               </div>
-              <figcaption>Gripper-finger loading test</figcaption>
+              <figcaption>Manual loading</figcaption>
             </figure>
             <figure>
               <div class="media-mat graph-mat">
@@ -282,17 +284,18 @@
             </figure>
           </div>
           <p class="result-lead">
-            <strong>0.33–0.53% of full scale</strong> mean absolute error across the six axes, with a mean
-            <i>R</i><sup>2</sup> of 0.993.
+            Average RMSE of <strong>0.15 N</strong> across the force components and <strong>1.6 mN·m</strong>
+            across the moment components, with a mean <i>R</i><sup>2</sup> of 0.993.
           </p>
           <div class="result-table-wrap">
             <table class="result-table">
-              <caption>Wrench estimation accuracy on the held-out session</caption>
+              <caption>Wrench estimation accuracy</caption>
               <thead>
                 <tr>
                   <th scope="col" rowspan="2">Axis</th>
                   <th scope="col" rowspan="2">Training range</th>
-                  <th scope="colgroup" colspan="2">Absolute error (%FS)</th>
+                  <th scope="col" rowspan="2">Test range</th>
+                  <th scope="colgroup" colspan="2">Error (%FS)</th>
                   <th scope="col" rowspan="2">RMSE</th>
                   <th scope="col" rowspan="2"><i>R</i><sup>2</sup></th>
                 </tr>
@@ -302,12 +305,12 @@
                 </tr>
               </thead>
               <tbody>
-                <tr><th scope="row"><i>F</i><sub><i>x</i></sub></th><td>−9.3 to 6.6 N</td><td>0.49</td><td>2.91</td><td>0.110 N</td><td>0.989</td></tr>
-                <tr><th scope="row"><i>F</i><sub><i>y</i></sub></th><td>−8.7 to 7.1 N</td><td>0.39</td><td>2.62</td><td>0.089 N</td><td>0.994</td></tr>
-                <tr><th scope="row"><i>F</i><sub><i>z</i></sub></th><td>−34.5 to 0.05 N</td><td>0.53</td><td>3.91</td><td>0.265 N</td><td>0.996</td></tr>
-                <tr><th scope="row"><i>τ</i><sub><i>x</i></sub></th><td>−177 to 208 mN·m</td><td>0.33</td><td>1.96</td><td>1.70 mN·m</td><td>0.996</td></tr>
-                <tr><th scope="row"><i>τ</i><sub><i>y</i></sub></th><td>−187 to 155 mN·m</td><td>0.40</td><td>3.34</td><td>2.09 mN·m</td><td>0.995</td></tr>
-                <tr><th scope="row"><i>τ</i><sub><i>z</i></sub></th><td>−87 to 60 mN·m</td><td>0.50</td><td>2.67</td><td>1.02 mN·m</td><td>0.988</td></tr>
+                <tr><th scope="row"><i>F</i><sub><i>x</i></sub></th><td>−9.3 to 6.6 N</td><td>−4.0 to 3.6 N</td><td>0.49</td><td>2.91</td><td>0.110 N</td><td>0.989</td></tr>
+                <tr><th scope="row"><i>F</i><sub><i>y</i></sub></th><td>−8.7 to 7.1 N</td><td>−4.9 to 5.1 N</td><td>0.39</td><td>2.62</td><td>0.089 N</td><td>0.994</td></tr>
+                <tr><th scope="row"><i>F</i><sub><i>z</i></sub></th><td>−34.5 to 0.05 N</td><td>−19.6 to 0.03 N</td><td>0.53</td><td>3.91</td><td>0.265 N</td><td>0.996</td></tr>
+                <tr><th scope="row"><i>τ</i><sub><i>x</i></sub></th><td>−177 to 208 mN·m</td><td>−98 to 109 mN·m</td><td>0.33</td><td>1.96</td><td>1.70 mN·m</td><td>0.996</td></tr>
+                <tr><th scope="row"><i>τ</i><sub><i>y</i></sub></th><td>−187 to 155 mN·m</td><td>−121 to 79 mN·m</td><td>0.40</td><td>3.34</td><td>2.09 mN·m</td><td>0.995</td></tr>
+                <tr><th scope="row"><i>τ</i><sub><i>z</i></sub></th><td>−87 to 60 mN·m</td><td>−30 to 31 mN·m</td><td>0.50</td><td>2.67</td><td>1.02 mN·m</td><td>0.988</td></tr>
               </tbody>
             </table>
           </div>
@@ -319,17 +322,20 @@
       <section id="applications" class="section wrap applications" aria-labelledby="applications-title">
         <div class="section-head compact">
           <div>
-            <h2 id="applications-title">Fingertip applications</h2>
+            <h2 id="applications-title">Applications</h2>
           </div>
         </div>
         <div class="application-list">
           <article>
             <div class="application-copy">
-              <h3>Tracking a stylus</h3>
+              <h3>Locating the center of pressure</h3>
               <p>
-                The sensor reconstructs the handwritten letters from its estimated wrench
-                while |<i>F</i><sub><i>z</i></sub>| ≥ 1 N. Stylus position was not independently measured.
+                The estimated wrench gives the center of pressure of a contact on a surface of known height.
+                Here an operator wrote EddyTac with a pen on a 2 mm plastic plate, and the path is drawn wherever
+                |<i>F</i><sub><i>z</i></sub>| ≥ 1 N. The pen position was not independently measured.
               </p>
+              <img class="pen-contact" src="assets/pen-contact.webp" width="1320" height="491" loading="lazy"
+                alt="Oblique and cross-sectional views of the pen contact show the force, moment and height of the writing plane." />
             </div>
             <div class="application-media">
               <video
@@ -341,26 +347,33 @@
                 muted
                 playsinline
                 preload="metadata"
-                aria-label="Writing the letters EddyTac on the sensor with a stylus"
+                aria-label="Writing the letters EddyTac on the sensor with a capped pen"
               ></video>
             </div>
           </article>
-          <article>
-            <div class="application-copy">
-              <h3>Two-finger pinch mockup</h3>
+          <article id="bar-grasps" class="grasp-study">
+            <div class="application-copy grasp-intro">
+              <h3>Locating a pinch grasp</h3>
               <p>
-                In the proposed lift, the two fingers’ upward shear forces should sum to the tungsten cube’s
-                weight during a steady hold.
+                Two fingertip sensors lifted a 150 mm, 56 g bar at five positions. The difference in the thumb and index moments
+                about the grasp axis, divided by the weight, gives the grasp position. The estimates differed from the intended
+                positions by 4.3 mm on average.
               </p>
             </div>
-            <div class="application-media grasp">
-              <img
-                src="assets/fingertip-grasp.svg"
-                width="600"
-                height="257"
-                loading="lazy"
-                alt="Mockup of two fingertip sensors supporting a tungsten cube against gravity"
-              />
+            <div class="grasp-figures">
+              <figure>
+                <img src="assets/fingertip-sensor.webp" width="1152" height="1341" loading="lazy"
+                  alt="The flexible circuit board laid flat, the same board wrapped around the thumb mount, and the sensor worn on the index finger." />
+                <figcaption>The fingertip sensor</figcaption>
+                <p>The head is 16.6 mm across, and the sensor is 2.4 mm thick including the flexible circuit board.</p>
+              </figure>
+              <figure>
+                <img src="assets/bar-grasp-results.webp" width="2000" height="1067" loading="lazy"
+                  alt="Five grasps from right to left. Circles mark the intended grasp centers and triangles the estimates. The local moments of both fingers reverse sign between the two ends." />
+                <figcaption>Five grasps from right to left</figcaption>
+                <p>Toward either end, the grip force roughly doubled, to 8–10 N. Holding the bar there without
+                  rotational slip takes a larger normal force.</p>
+              </figure>
             </div>
           </article>
         </div>
